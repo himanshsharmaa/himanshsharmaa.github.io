@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
-import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 
 export default function CustomCursor() {
+  const shouldReduceMotion = useReducedMotion();
+  const shouldUseCustomCursor =
+    typeof window !== 'undefined' &&
+    !window.matchMedia('(pointer: coarse)').matches &&
+    !shouldReduceMotion;
   const [isVisible, setIsVisible] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
@@ -22,8 +27,7 @@ export default function CustomCursor() {
   // EVENTS
   // -------------------------------------------------------------------------
   useEffect(() => {
-    // Disable on touch devices
-    if (window.matchMedia('(pointer: coarse)').matches) return;
+    if (!shouldUseCustomCursor) return;
 
     const interactiveSelector = 'a, button, input, textarea, select, [role="button"]';
 
@@ -42,25 +46,22 @@ export default function CustomCursor() {
     const handleMouseUp = () => setIsPressed(false);
     const handleMouseLeave = () => setIsVisible(false);
 
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseover', handleMouseOver);
-    window.addEventListener('mousedown', handleMouseDown);
-    window.addEventListener('mouseup', handleMouseUp);
-    window.addEventListener('mouseleave', handleMouseLeave);
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseover', handleMouseOver);
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('mouseup', handleMouseUp);
+    document.addEventListener('mouseleave', handleMouseLeave);
 
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseover', handleMouseOver);
-      window.removeEventListener('mousedown', handleMouseDown);
-      window.removeEventListener('mouseup', handleMouseUp);
-      window.removeEventListener('mouseleave', handleMouseLeave);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseover', handleMouseOver);
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('mouseleave', handleMouseLeave);
     };
-  }, [mouseX, mouseY]);
+  }, [mouseX, mouseY, shouldUseCustomCursor]);
 
-  // Don't render DOM nodes on touch devices
-  if (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) {
-    return null;
-  }
+  if (!shouldUseCustomCursor) return null;
 
   // -------------------------------------------------------------------------
   // RENDER
@@ -70,7 +71,7 @@ export default function CustomCursor() {
       
       {/* 1. Smooth Outer Glass Ring */}
       <motion.div
-        className="absolute left-0 top-0 rounded-full border border-white/20 bg-white/5 backdrop-blur-[2px]"
+        className="absolute left-0 top-0 rounded-full border border-white/20 bg-white/5"
         style={{
           width: 48,
           height: 48,

@@ -1,36 +1,48 @@
 import { useEffect, useState } from 'react';
 
-export function useActiveSection(sectionIds) {
+export function useActiveSection(sectionIds: string[]) {
   const [activeSection, setActiveSection] = useState(sectionIds[0]);
 
   useEffect(() => {
-    const elements = sectionIds
-      .map((id) => document.getElementById(id))
-      .filter(Boolean);
+    let activeId = sectionIds[0];
+    let frameId = 0;
 
-    if (!elements.length) {
-      return undefined;
-    }
+    const updateActiveSection = () => {
+      frameId = 0;
+      const marker = window.scrollY + 96;
+      let nextId = sectionIds[0];
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visibleEntry = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((left, right) => right.intersectionRatio - left.intersectionRatio)[0];
-
-        if (visibleEntry?.target?.id) {
-          setActiveSection(visibleEntry.target.id);
+      for (const id of sectionIds) {
+        const section = document.getElementById(id);
+        if (
+          section &&
+          section.getBoundingClientRect().top + window.scrollY <= marker + 2
+        ) {
+          nextId = id;
+        } else {
+          break;
         }
-      },
-      {
-        rootMargin: '-35% 0px -50% 0px',
-        threshold: [0.12, 0.2, 0.35, 0.5],
-      },
-    );
+      }
 
-    elements.forEach((element) => observer.observe(element));
+      if (nextId !== activeId) {
+        activeId = nextId;
+        setActiveSection(nextId);
+      }
+    };
 
-    return () => observer.disconnect();
+    const scheduleUpdate = () => {
+      if (!frameId) frameId = window.requestAnimationFrame(updateActiveSection);
+    };
+
+    updateActiveSection();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate);
+
+    return () => {
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      if (frameId) window.cancelAnimationFrame(frameId);
+    };
   }, [sectionIds]);
 
   return activeSection;

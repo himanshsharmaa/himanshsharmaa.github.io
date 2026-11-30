@@ -1,22 +1,18 @@
 export const skillGroups = [
   {
-    title: 'Frontend',
-    items: ['React', 'Tailwind CSS', 'JavaScript (ES6+)', 'HTML5', 'CSS3', 'Bootstrap', 'jQuery'],
+    title: 'Languages & Databases',
+    items: ['Python', 'C++', 'C', 'JavaScript (ES6+)', 'SQL', 'MySQL', 'SQLite', 'MongoDB', 'PHP'],
   },
   {
-    title: 'Backend',
-    items: ['Python', 'Node.js', 'PHP', 'Express.js', 'REST APIs'],
+    title: 'AI/ML & Computer Vision',
+    items: ['PyTorch', 'TensorFlow', 'Scikit-learn', 'NumPy', 'Pandas', 'OpenCV', 'DeepFace', 'YOLOv8', 'Model Fine-Tuning'],
   },
   {
-    title: 'Databases',
-    items: ['MySQL', 'MongoDB', 'SQLite'],
+    title: 'Generative AI & AI Systems',
+    items: ['LangChain', 'RAG', 'OpenAI APIs', 'Llama 2', 'IBM Granite', 'Whisper', 'Edge-TTS', 'Prompt Engineering'],
   },
   {
-    title: 'AI / ML',
-    items: ['TensorFlow', 'Keras', 'OpenCV', 'NumPy', 'Pandas', 'Scikit-learn', 'CNN', 'NLP', 'Computer Vision', 'YOLOv8', 'RAG', 'LLMs'],
-  },
-  {
-    title: 'Tools',
-    items: ['Git', 'GitHub', 'VS Code', 'Postman', 'Figma', 'Linux', 'JSON', 'AWS', 'IBM Cloud'],
+    title: 'Full-Stack, Cloud & DevOps',
+    items: ['FastAPI', 'MERN', 'Three.js / WebGL', 'Tailwind CSS', 'Git', 'Debian', 'AWS', 'Agile SDLC', 'RBAC', 'Docker'],
   },
 ];

@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { FiArrowUpRight, FiGithub } from 'react-icons/fi';
+import ProjectPreview from './ProjectPreview';
 
 export interface Project {
   title: string;
@@ -8,77 +9,85 @@ export interface Project {
   liveUrl?: string;
   githubUrl?: string;
   subtitle: string;
-  problem: string;
   impact: string;
   stack: string[];
-  image: string;
   demoUrl?: string | null;
 }
 
 export interface ProjectCardProps {
   project: Project;
   index: number;
+  className?: string;
 }
 
-export default function ProjectCard({ project, index }: ProjectCardProps) {
+export default function ProjectCard({ project, index, className }: ProjectCardProps) {
   const technologies = project.tech ?? project.stack;
   const liveUrl = project.liveUrl ?? project.demoUrl;
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 30, filter: 'blur(12px)' }}
-      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-15% 0px -15% 0px' }}
-      transition={{ duration: 1.4, delay: 0.1 + index * 0.08, ease: [0.16, 1, 0.3, 1] }}
-      whileHover={{ y: -6 }}
-      className="group flex flex-col h-full bg-zinc-950/85 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.8)] transition-all hover:border-white/25 overflow-hidden text-left"
+      transition={{ duration: 0.5, delay: 0.1 + index * 0.08, ease: [0.16, 1, 0.3, 1] }}
+      whileHover={{ y: -3 }}
+      className={`glass-panel spotlight-surface group flex h-full flex-col rounded-2xl text-left ${className ?? ''}`}
     >
-      <div className="relative overflow-hidden border-b border-white/10">
-        <div className="absolute inset-0 bg-black/30 group-hover:bg-transparent transition-colors duration-500 z-10" />
-        <img
-          src={project.image}
-          alt={project.title}
-          loading="lazy"
-          className="h-36 md:h-44 w-full object-cover object-center transition duration-700 group-hover:scale-[1.03]"
-        />
-      </div>
-
-      <div className="flex-grow flex flex-col p-6 space-y-4">
-        <div>
-          <span className="font-['Inter'] text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-1 block">
-            {project.subtitle}
+      <div className="relative z-10 flex flex-col p-6">
+        {/* Project number + title first */}
+        <div className="flex items-start justify-between gap-4 mb-4">
+          <div>
+            <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-text-secondary/70">
+              {project.subtitle}
+            </span>
+            <h3 className="font-display text-2xl font-medium tracking-tight text-text-main">{project.title}</h3>
+          </div>
+          <span className="shrink-0 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-glacier-cyan">
+            0{index + 1}
           </span>
-          <h3 className="font-['EB_Garamond'] tracking-tight text-3xl font-medium text-white drop-shadow-xl">{project.title}</h3>
         </div>
 
-        <div className="space-y-3 flex-grow font-['Inter'] text-sm text-gray-300 leading-relaxed">
-          <p><span className="text-xs font-bold text-gray-100 uppercase tracking-wider block mb-0.5">Problem</span>{project.problem}</p>
-          <p><span className="text-xs font-bold text-gray-100 uppercase tracking-wider block mb-0.5">Solution</span>{project.description || project.problem}</p>
-          <p><span className="text-xs font-bold text-gray-100 uppercase tracking-wider block mb-0.5">Impact</span>{project.impact}</p>
+        {/* Resume-grounded project summary and evidence */}
+        <div className="flex-grow space-y-4 font-body text-sm leading-relaxed text-text-secondary">
+          <div className="space-y-1">
+            <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-text-secondary/70">Summary</span>
+            <p>{project.description}</p>
+          </div>
+          <div className="space-y-1">
+            <span className="mb-1 block font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-text-secondary/70">Evidence</span>
+            <span className="inline-flex max-w-full rounded-full border border-glacier-cyan/20 bg-glacier-cyan/[0.06] px-3 py-1 font-mono text-[10px] font-medium tracking-wide text-glacier-cyan">
+              {project.impact}
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-start gap-1.5 pt-2">
+        {/* Technology badges */}
+        <div className="mt-2 flex flex-wrap items-center justify-start gap-2 pt-2 border-t border-glacier-cyan/10">
           {technologies.map((tech: string, i: number) => (
-            <span key={`${tech}-${i}`} className="font-['Inter'] rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-gray-300 transition-all">
+            <span key={`${tech}-${i}`} className="whitespace-nowrap rounded-md border border-glacier-cyan/15 bg-deep-space/50 px-2.5 py-1 font-mono text-[11px] font-medium text-silver transition-colors hover:border-glacier-cyan/40 hover:text-glacier-cyan">
               {tech}
             </span>
           ))}
         </div>
 
-        <div className="flex items-center gap-4 pt-4 border-t border-white/10 mt-2">
-          {liveUrl ? (
-            <a href={liveUrl} target="_blank" rel="noreferrer" className="font-['Inter'] inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-gray-300 transition-colors">
-              Live Demo <FiArrowUpRight className="h-3 w-3" />
+        {/* Action icons */}
+        <div className="mt-4 flex items-center gap-4 border-t border-glacier-cyan/10 pt-4">
+          {liveUrl && (
+            <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-body text-xs font-semibold text-text-main transition-colors hover:text-glacier-cyan">
+              Live Demo <FiArrowUpRight className="h-3 w-3" aria-hidden="true" />
             </a>
-          ) : (
-            <span className="font-['Inter'] text-xs font-semibold text-gray-500">Demo coming soon</span>
           )}
           {project.githubUrl && (
-            <a href={project.githubUrl} target="_blank" rel="noreferrer" className="font-['Inter'] inline-flex items-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-white transition-colors">
-              GitHub <FiGithub className="h-3 w-3" />
+            <a href={project.githubUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-body text-xs font-semibold text-text-secondary transition-colors hover:text-glacier-cyan">
+              GitHub <FiGithub className="h-3 w-3" aria-hidden="true" />
             </a>
           )}
         </div>
+      </div>
+
+      {/* Preview panel at bottom */}
+      <div className="relative z-10 overflow-hidden border-t border-glacier-cyan/10 h-48 w-full shrink-0">
+        <ProjectPreview projectTitle={project.title} />
       </div>
     </motion.article>
   );

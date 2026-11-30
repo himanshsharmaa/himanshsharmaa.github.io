@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 // Type definitions for assistant actions and messages
 interface AssistantAction {
   label: string;
@@ -18,10 +19,10 @@ import { skillGroups } from '../data/skills';
 import { timelineTabs } from '../data/timeline';
 
 const starterPrompts = [
-  'What services does Himansh offer?',
   'Show me featured projects',
   'What is his tech stack?',
   'How can I contact him?',
+  'View his resume',
 ];
 
 // Enhanced keyword matching with simple fuzzy logic and synonym support
@@ -99,16 +100,15 @@ function buildAssistantReply(rawInput: string) {
 
   if (includesAny(input, ['service', 'hire', 'work with', 'collaboration', 'freelance'])) {
     return {
-      text: 'Himansh works on full-stack product development, AI-powered features, and end-to-end web applications for startups and teams.',
+      text: 'Himansh is open to relocation and remote opportunities. Contact him to discuss a role or collaboration.',
       actions: [
-        { label: 'View Projects', href: '#projects', external: false },
         { label: 'Contact Himansh', href: '#contact', external: false },
       ],
     };
   }
 
   if (includesAny(input, ['project', 'portfolio', 'case study'])) {
-    const topProjects = projects.slice(0, 3).map((project) => `- ${project.title}: ${project.subtitle}`).join('\n');
+    const topProjects = projects.map((project) => `- ${project.title}: ${project.subtitle}`).join('\n');
 
     return {
       text: `Here are featured projects:\n${topProjects}`,
@@ -120,14 +120,18 @@ function buildAssistantReply(rawInput: string) {
   }
 
   // Check for specific project query
-  const projectMatch = projects.find((p) => includesAny(p.title, [input]));
+  const projectMatch = projects.find((p) => includesAny(input, [p.title]));
   if (projectMatch) {
+    const actions: AssistantAction[] = [];
+    if (projectMatch.githubUrl) {
+      actions.push({ label: 'GitHub', href: projectMatch.githubUrl, external: true });
+    }
+    if (projectMatch.demoUrl && projectMatch.demoUrl !== '#') {
+      actions.unshift({ label: 'View Demo', href: projectMatch.demoUrl, external: true });
+    }
     return {
-      text: `**${projectMatch.title}**\n${projectMatch.description}\n\nStack: ${projectMatch.stack.join(', ')}`,
-      actions: [
-        { label: 'View Demo', href: projectMatch.demoUrl ?? '#', external: true },
-        { label: 'GitHub', href: projectMatch.githubUrl, external: true },
-      ],
+      text: `${projectMatch.title}\n${projectMatch.description}\n\nStack: ${projectMatch.stack.join(', ')}`,
+      actions,
     };
   }
 
@@ -163,21 +167,23 @@ function buildAssistantReply(rawInput: string) {
 
   if (includesAny(input, ['contact', 'email', 'whatsapp', 'linkedin', 'reach'])) {
     return {
-      text: `Best ways to reach Himansh:\n- WhatsApp for quick discussion\n- LinkedIn for professional outreach\n- Email: ${contactLinks.email}`,
+        text: `Best ways to reach Himansh:\n- Email: ${contactLinks.email}\n- LinkedIn for professional outreach\n- GitHub for code & projects`,
       actions: [
-        { label: 'WhatsApp', href: contactLinks.whatsapp, external: true },
+          { label: 'Email', href: `mailto:${contactLinks.email}`, external: true },
         { label: 'LinkedIn', href: contactLinks.linkedin, external: true },
+          { label: 'GitHub', href: contactLinks.github, external: true },
         { label: 'Contact Section', href: '#contact', external: false },
       ],
     };
   }
 
   return {
-    text: 'I can help with projects, skills, experience, resume, and contact details. Try asking: "What services does he offer?"',
+      text: 'I can help with projects, skills, experience, resume, and contact details. Try asking: "Show me featured projects"',
   };
 }
 
 export default function PortfolioAssistant() {
+  const shouldReduceMotion = useReducedMotion();
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -189,6 +195,7 @@ export default function PortfolioAssistant() {
     },
   ]);
   const messageEndRef = useRef<HTMLDivElement | null>(null);
+  const toggleButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const quickPrompts = useMemo(() => starterPrompts, []);
 
@@ -197,8 +204,8 @@ export default function PortfolioAssistant() {
       return;
     }
 
-    messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, isOpen]);
+    messageEndRef.current?.scrollIntoView({ behavior: shouldReduceMotion ? 'auto' : 'smooth', block: 'end' });
+  }, [messages, isOpen, shouldReduceMotion]);
 
   const sendMessage = (value: string) => {
     const trimmed = value.trim();
@@ -232,33 +239,46 @@ export default function PortfolioAssistant() {
     }, 420);
   };
 
+  const closeAssistant = () => {
+    setIsOpen(false);
+    window.requestAnimationFrame(() => toggleButtonRef.current?.focus());
+  };
+
   return (
-    <div className="fixed bottom-4 right-4 z-[70] sm:bottom-6 sm:right-6">
+    <div className="safe-floating-control fixed z-[70]">
       {isOpen ? (
-        <div className="glass-card w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-3xl border border-white/10">
-          <div className="flex items-center justify-between border-b border-white/10 bg-white/10 px-4 py-3">
+        <div
+          id="portfolio-assistant-panel"
+          className="glass-surface w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-3xl"
+        >
+          <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.04] px-4 py-3">
             <div>
-              <p className="font-['Inter'] text-sm font-semibold text-white">Portfolio Assistant</p>
-              <p className="font-['Inter'] text-xs text-gray-300">Replies on behalf of Himansh</p>
+              <p className="font-['Inter'] text-sm font-semibold text-slate-50">Portfolio Assistant</p>
+              <p className="font-['Inter'] text-xs text-slate-300">Replies on behalf of Himansh</p>
             </div>
             <button
               type="button"
-              onClick={() => setIsOpen(false)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-300 transition hover:border-white/30 hover:text-white"
+              onClick={closeAssistant}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:border-sky-300/40 hover:text-white"
               aria-label="Close assistant"
             >
-              <FiX className="h-4 w-4" />
+              <FiX className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="max-h-[55vh] space-y-3 overflow-y-auto px-4 py-4">
+          <div
+            className="max-h-[55vh] space-y-3 overflow-y-auto overscroll-contain px-4 py-4"
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions"
+          >
             {messages.map((message) => (
               <div key={message.id}>
                 <div
                   className={`w-fit max-w-[88%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-sm leading-6 ${
                     message.role === 'assistant'
-                      ? 'border border-white/10 bg-white/5 text-gray-300'
-                      : 'ml-auto bg-white/10 text-white'
+                      ? 'border border-white/10 bg-white/5 text-slate-300'
+                      : 'ml-auto bg-sky-400/[0.12] text-slate-50'
                   }`}
                 >
                   {message.text}
@@ -271,8 +291,8 @@ export default function PortfolioAssistant() {
                         key={`${message.id}-${action.label}`}
                         href={action.href}
                         target={action.external ? '_blank' : undefined}
-                        rel={action.external ? 'noreferrer' : undefined}
-                        className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-300 transition hover:border-white/30 hover:bg-white/10 hover:text-white"
+                        rel={action.external ? 'noopener noreferrer' : undefined}
+                        className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-sky-300/40 hover:bg-sky-400/[0.08] hover:text-white"
                       >
                         {action.label}
                       </a>
@@ -282,7 +302,7 @@ export default function PortfolioAssistant() {
               </div>
             ))}
 
-            {isTyping ? <p className="font-['Inter'] text-xs text-gray-400">Assistant is typing...</p> : null}
+            {isTyping ? <p className="font-['Inter'] text-xs text-slate-400">Assistant is typing…</p> : null}
 
             <div ref={messageEndRef} />
           </div>
@@ -294,7 +314,7 @@ export default function PortfolioAssistant() {
                   key={prompt}
                   type="button"
                   onClick={() => sendMessage(prompt)}
-                  className="font-['Inter'] rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-300 transition hover:border-white/30 hover:bg-white/10 hover:text-white"
+                  className="font-['Inter'] rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-sky-300/40 hover:bg-sky-400/[0.08] hover:text-white"
                 >
                   {prompt}
                 </button>
@@ -311,29 +331,33 @@ export default function PortfolioAssistant() {
               <input
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
-                placeholder="Ask about projects, skills, or contact"
-                className="input-focus w-full box-border rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5 font-['Inter'] text-sm text-white placeholder:text-gray-400"
+                placeholder="Ask about projects, skills, or contact…"
+                autoComplete="off"
+                className="input-focus w-full box-border rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5 font-['Inter'] text-sm text-slate-50 placeholder:text-slate-400"
                 aria-label="Type your message"
               />
               <button
                 type="submit"
-                className="font-['Inter'] inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white transition hover:bg-white/20"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-sky-300/30 bg-sky-400/[0.1] font-['Inter'] text-white transition hover:bg-sky-400/[0.18]"
                 aria-label="Send message"
               >
-                <FiSend className="h-4 w-4" />
+                <FiSend className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
           </div>
         </div>
-      ) : null}
+        ) : null}
 
       <button
+        ref={toggleButtonRef}
         type="button"
         onClick={() => setIsOpen((current) => !current)}
-        className="mt-3 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white shadow-[0_20px_60px_rgba(255,255,255,0.15)] transition hover:bg-white/20"
-        aria-label="Open portfolio assistant"
+        className="glass-surface mt-3 inline-flex h-14 w-14 items-center justify-center rounded-2xl text-slate-50 shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
+        aria-label={isOpen ? 'Close portfolio assistant' : 'Open portfolio assistant'}
+        aria-controls={isOpen ? 'portfolio-assistant-panel' : undefined}
+        aria-expanded={isOpen}
       >
-        <FiMessageCircle className="h-6 w-6" />
+        <FiMessageCircle className="h-6 w-6" aria-hidden="true" />
       </button>
     </div>
   );

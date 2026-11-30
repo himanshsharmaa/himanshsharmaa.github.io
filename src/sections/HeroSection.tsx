@@ -1,205 +1,160 @@
-// src/sections/HeroSection.tsx
-import { motion } from 'framer-motion';
-import { useEffect, useState, type MouseEvent } from 'react';
-import { FiArrowRight, FiGithub, FiInstagram, FiLinkedin, FiTwitter } from 'react-icons/fi';
-import { heroRoles, socialLinks } from '../data/profile';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { FiArrowRight, FiGithub, FiLinkedin, FiDownload, FiExternalLink, FiMail, FiPhone } from 'react-icons/fi';
+import { socialLinks, impactMetrics, contactLinks } from '../data/profile';
+import MagneticButton from '../components/MagneticButton';
+import Container from '../components/Container';
 
 const heroParentVariants = {
   hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.15,
-      delayChildren: 0.2,
-    },
-  },
+  visible: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
 };
 
 const heroChildVariants = {
-  hidden: {
-    opacity: 0,
-    y: 25,
-    filter: 'blur(10px)',
-  },
+  hidden: { opacity: 0, y: 20 },
   visible: {
     opacity: 1,
     y: 0,
-    filter: 'blur(0px)',
-    transition: {
-      duration: 1.2,
-      ease: [0.16, 1, 0.3, 1],
-    },
+    transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
   },
+}
+
+const lineVariants = {
+  hidden: { y: '110%' },
+  visible: { y: '0%', transition: { duration: 0.65, ease: [0.16, 1, 0.3, 1] } },
 };
 
-function RotatingRoleAnimated({ roles }: { roles: string[] }) {
+const roleVariants = {
+  hidden: { y: 24 },
+  visible: { y: 0 },
+  exit: { y: -24 },
+};
+
+const ROLES = ['AI/ML Engineer', 'AI Systems Builder', 'Full-Stack Developer'];
+
+function RoleSwitcher() {
+  const shouldReduceMotion = useReducedMotion();
   const [roleIndex, setRoleIndex] = useState(0);
-  const [charIndex, setCharIndex] = useState(0);
-  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    if (!roles || roles.length === 0) return;
-
-    const currentRole = roles[roleIndex];
-    const timeout = window.setTimeout(
-      () => {
-        if (!deleting) {
-          if (charIndex < currentRole.length) {
-            setCharIndex((value) => value + 1);
-          } else {
-            setDeleting(true);
-          }
-        } else if (charIndex > 0) {
-          setCharIndex((value) => value - 1);
-        } else {
-          setDeleting(false);
-          setRoleIndex((value) => (value + 1) % roles.length);
-        }
-      },
-      deleting ? 45 : charIndex === currentRole.length ? 1600 : 75,
-    );
-
-    return () => window.clearTimeout(timeout);
-  }, [charIndex, deleting, roleIndex, roles]);
-
-  if (!roles || roles.length === 0) return null;
+    if (shouldReduceMotion) return;
+    const timer = window.setInterval(() => {
+      setRoleIndex((prev) => (prev + 1) % ROLES.length);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [shouldReduceMotion]);
 
   return (
-    <span className="inline-flex items-center text-white drop-shadow-xl">
-      {roles[roleIndex].slice(0, charIndex)}
-      <span className="ml-1 inline-block h-[0.85em] w-[3px] bg-white animate-pulse" aria-hidden="true" />
+    <span className="block min-h-[1.3em] overflow-hidden pb-2 leading-[1.18]">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={ROLES[roleIndex]}
+          initial={shouldReduceMotion ? false : 'hidden'}
+          animate="visible"
+          exit={shouldReduceMotion ? undefined : 'exit'}
+          variants={roleVariants}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="block whitespace-nowrap font-display italic text-glacier-cyan"
+        >
+          {ROLES[roleIndex]}
+        </motion.span>
+      </AnimatePresence>
     </span>
   );
 }
 
 interface HeroSectionProps {
-  onNavigate: (event: MouseEvent<HTMLElement>, hash: string) => void;
+  onNavigate: (event: ReactMouseEvent<HTMLElement>, hash: string) => void;
 }
 
 export default function HeroSection({ onNavigate }: HeroSectionProps) {
   return (
-    <section
-      id="intro"
-      className="section-shell pointer-events-none relative flex min-h-screen w-full flex-col items-start justify-center bg-transparent px-4 sm:px-6 py-28 text-left"
-    >
-      <div className="w-full max-w-7xl mx-auto">
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={heroParentVariants}
-          className="relative z-10 flex max-w-4xl flex-col items-start text-left mt-16"
-        >
-          <motion.div
-            variants={heroChildVariants}
-            className="pointer-events-auto mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-4 py-2 font-['Inter'] text-[10px] font-semibold uppercase tracking-[0.3em] text-gray-300 drop-shadow-lg backdrop-blur-xl transition-all hover:bg-white/5"
-          >
-            Available for freelance and product collaborations
-          </motion.div>
+    <section id="intro" className="hero-section relative flex w-full flex-col items-start justify-center bg-transparent py-24 text-left" aria-labelledby="hero-title">
+      <Container>
+        <motion.div initial="hidden" animate="visible" variants={heroParentVariants} className="relative z-10 w-full">
+          <div className="flex max-w-[42rem] flex-col items-start text-left">
+            <motion.p variants={heroChildVariants} className="pointer-events-auto mb-5 inline-flex w-fit max-w-full flex-nowrap items-start gap-2 rounded-full border border-glacier-cyan/25 bg-deep-space/75 px-3.5 py-1.5 font-body text-xs font-semibold uppercase tracking-[0.16em] text-glacier-cyan backdrop-blur-xl">
+              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-glacier-cyan" aria-hidden="true" />
+              <span className="min-w-0">B.TECH CSE '27 · OPEN TO RELOCATION & REMOTE</span>
+            </motion.p>
 
-          <motion.h1
-            variants={heroChildVariants}
-            className="font-['EB_Garamond'] text-5xl sm:text-6xl md:text-7xl font-medium tracking-tight text-white drop-shadow-xl leading-[1.1]"
-          >
-            <span className="block overflow-hidden pb-1">
-              <motion.span
-                initial={{ y: '110%', filter: 'blur(8px)' }}
-                animate={{ y: '0%', filter: 'blur(0px)' }}
-                transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
-                className="block text-white"
-              >
-                I'm Himansh Sharma, an
-              </motion.span>
-            </span>
-            <span className="block overflow-hidden pb-2 min-h-[1.2em]">
-              <motion.span
-                initial={{ y: '110%', filter: 'blur(8px)' }}
-                animate={{ y: '0%', filter: 'blur(0px)' }}
-                transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
-                className="block text-white"
-              >
-                <RotatingRoleAnimated roles={heroRoles} />
-              </motion.span>
-            </span>
-          </motion.h1>
+            <motion.h1 id="hero-title" variants={heroChildVariants} className="font-display text-[clamp(3rem,7vw,6.8rem)] font-medium leading-[0.91] tracking-[-0.045em] text-text-main">
+              <span className="block overflow-hidden pb-1">
+                <motion.span variants={lineVariants} initial="hidden" animate="visible" transition={{ delay: 0.1 }} className="block text-text-main">
+                  Himansh Sharma
+                </motion.span>
+              </span>
+              <span className="block pt-1">
+                <RoleSwitcher />
+              </span>
+            </motion.h1>
 
-          <motion.p
-            variants={heroChildVariants}
-            className="pointer-events-auto mt-6 max-w-2xl font-['EB_Garamond'] text-lg md:text-xl font-normal tracking-wide text-gray-300 drop-shadow-lg leading-relaxed"
-          >
-            I build practical digital products with a founder mindset, combining full-stack engineering, AI experimentation, and a careful eye for polished user experience.
-          </motion.p>
+            <motion.p variants={heroChildVariants} className="pointer-events-auto mt-5 max-w-2xl font-body text-lg font-normal leading-relaxed tracking-wide text-text-secondary md:text-xl">
+              Computer Science student building production YOLOv8 pipelines, multimodal AI systems, and scalable full-stack applications.
+            </motion.p>
 
-          <motion.div
-            variants={heroChildVariants}
-            className="pointer-events-auto mt-8 flex flex-wrap justify-start gap-4"
-          >
-            <a
-              href="#projects"
-              onClick={(event) => onNavigate(event, '#projects')}
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-6 py-3.5 font-['Inter'] text-sm font-semibold text-white backdrop-blur-xl shadow-2xl transition-all duration-300 hover:scale-105 hover:bg-white/10"
-            >
-              View Projects
-              <FiArrowRight className="h-4 w-4" />
-            </a>
-            <a
-              href="/Resume.pdf"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-6 py-3.5 font-['Inter'] text-sm font-semibold text-white backdrop-blur-xl shadow-2xl transition-all hover:bg-white/10"
-            >
-              Download Resume
-            </a>
-          </motion.div>
+            <motion.div variants={heroChildVariants} className="pointer-events-auto mt-7 flex flex-wrap justify-start gap-3">
+              <MagneticButton href="#projects" onClick={(event) => onNavigate(event, '#projects')} variant="primary">
+                View Projects <FiArrowRight className="h-4 w-4" aria-hidden="true" />
+              </MagneticButton>
+              <MagneticButton href="/Resume.pdf" external variant="secondary">
+                <FiDownload className="h-4 w-4" aria-hidden="true" /> Download Resume
+              </MagneticButton>
+            </motion.div>
+
+            <motion.div variants={heroChildVariants} className="pointer-events-auto mt-7 flex flex-wrap items-center justify-start gap-2.5" aria-label="Social profiles">
+              {socialLinks.map((link) => {
+                const iconMap: Record<string, typeof FiLinkedin> = { LinkedIn: FiLinkedin, GitHub: FiGithub };
+                const Icon = iconMap[link.label] || FiExternalLink;
+                return (
+                  <motion.a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={link.label}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-glacier-cyan/20 bg-deep-space/70 text-silver transition-colors hover:border-glacier-cyan/50 hover:text-white"
+                  >
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </motion.a>
+                );
+              })}
+            </motion.div>
+          </div>
 
           <motion.div
             variants={heroChildVariants}
-            className="pointer-events-auto mt-8 flex flex-wrap items-center justify-start gap-3"
+            className="pointer-events-auto mt-12 grid w-full auto-rows-fr grid-cols-2 gap-4 lg:grid-cols-4"
+            role="list"
+            aria-label="Key impact metrics"
           >
-            {socialLinks.map((link) => {
-              const iconMap: Record<string, typeof FiLinkedin> = {
-                LinkedIn: FiLinkedin,
-                GitHub: FiGithub,
-                Instagram: FiInstagram,
-              };
-              const Icon = iconMap[link.label] || FiTwitter;
-              return (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={link.label}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-black/40 text-gray-300 backdrop-blur-xl shadow-2xl transition-all hover:bg-white/10 hover:text-white"
-                >
-                  <Icon className="h-4 w-4" />
-                </a>
-              );
-            })}
-          </motion.div>
-
-          <motion.div
-            variants={heroChildVariants}
-            className="pointer-events-auto mt-12 grid grid-cols-1 sm:grid-cols-3 gap-6 items-stretch w-full"
-          >
-            {[
-              ['Full-stack Products', ''],
-              ['AI-first Experiments', ''],
-              ['Founder Mindset', ''],
-            ].map(([title, subtitle]) => (
+            {impactMetrics.map((stat) => (
               <div
-                key={title}
-                className="flex flex-col h-full cursor-pointer rounded-2xl border border-white/10 bg-black/40 px-6 py-5 text-left backdrop-blur-xl shadow-2xl transition-all hover:bg-white/5 hover:border-white/20"
+                key={stat.index}
+                className="h-full rounded-xl border border-glacier-cyan/15 bg-deep-space/65 p-4 backdrop-blur-xl glass-panel"
+                role="listitem"
               >
-                <p className="font-['Inter'] text-sm font-semibold text-white drop-shadow-lg flex-grow">{title}</p>
-                {subtitle && (
-                  <p className="mt-2 font-['Inter'] text-xs uppercase tracking-[0.24em] text-gray-400 drop-shadow-lg">
-                    {subtitle}
-                  </p>
-                )}
+                <span className="mb-1 block font-mono text-xs font-medium text-champagne">{stat.index}</span>
+                <span className="mb-1 block font-body text-3xl font-semibold tabular-nums text-text-main">{stat.value}</span>
+                <span className="block font-body text-sm text-silver">{stat.label}</span>
+                <span className="mt-1 block font-body text-xs text-glacier-cyan/90">{stat.context}</span>
               </div>
             ))}
           </motion.div>
+
+          {/* Contact info bar */}
+          <motion.div variants={heroChildVariants} className="pointer-events-auto mt-10 flex flex-wrap items-center justify-start gap-6 text-sm font-body text-text-secondary">
+            <a href={contactLinks.email} className="flex items-center gap-2 hover:text-glacier-cyan transition-colors" aria-label="Email">
+              <FiMail className="h-4 w-4" aria-hidden="true" />
+              <span>himanshsharma046@gmail.com</span>
+            </a>
+            <a href={contactLinks.phone} className="flex items-center gap-2 hover:text-glacier-cyan transition-colors" aria-label="Phone">
+              <FiPhone className="h-4 w-4" aria-hidden="true" />
+              <span>+91 7678609018</span>
+            </a>
+          </motion.div>
         </motion.div>
-      </div>
+      </Container>
     </section>
   );
 }

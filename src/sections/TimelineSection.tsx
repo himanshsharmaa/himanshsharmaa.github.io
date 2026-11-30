@@ -1,104 +1,100 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import SectionHeading from '../components/SectionHeading';
+import Container from '../components/Container';
 import { timelineTabs } from '../data/timeline';
-
-const revealVariants = {
-  hidden: { opacity: 0, x: -20, filter: 'blur(8px)' },
-  visible: {
-    opacity: 1,
-    x: 0,
-    filter: 'blur(0px)',
-    transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] },
-  },
-};
-
-const stackVariants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.12 } },
-};
 
 export default function TimelineSection() {
   const [activeTab, setActiveTab] = useState(timelineTabs[0].id);
   const currentTab = useMemo(() => timelineTabs.find((tab) => tab.id === activeTab) ?? timelineTabs[0], [activeTab]);
 
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | undefined;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % timelineTabs.length;
+    if (event.key === 'ArrowLeft') nextIndex = (index - 1 + timelineTabs.length) % timelineTabs.length;
+    if (event.key === 'Home') nextIndex = 0;
+    if (event.key === 'End') nextIndex = timelineTabs.length - 1;
+    if (nextIndex === undefined) return;
+    event.preventDefault();
+    const nextTab = timelineTabs[nextIndex];
+    setActiveTab(nextTab.id);
+    document.getElementById(`timeline-tab-${nextTab.id}`)?.focus();
+  };
+
   return (
-    <section id="experience" className="w-full flex flex-col items-center justify-center bg-transparent py-20">
-      {/* Expanded the container wrapper to max-w-6xl to match other sections */}
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        
-        <SectionHeading 
-          eyebrow="EXPERIENCE" 
-          title="Work, education, and certifications" 
-          description="A concise timeline of hands-on roles, academic milestones, and certifications that shaped my product and engineering approach." 
+    <section id="experience" className="w-full bg-transparent py-24" aria-labelledby="experience-heading">
+      <Container>
+        <SectionHeading
+          id="experience-heading"
+          title="Work, education, and certifications"
+          description="A concise timeline of hands-on roles, academic milestones, and certifications that shaped my product and engineering approach."
         />
 
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="mt-10 mx-auto flex w-fit flex-wrap items-center justify-center gap-2 rounded-full border border-white/10 bg-zinc-950/85 p-1.5 backdrop-blur-2xl shadow-[0_8px_30px_rgb(0,0,0,0.8)]"
+          className="glass-panel mt-2 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full p-1.5"
+          role="tablist"
+          aria-label="Timeline categories"
         >
           {timelineTabs.map((tab) => (
-            <button 
-              key={tab.id} 
-              type="button" 
-              onClick={() => setActiveTab(tab.id)} 
-              className={`font-['Inter'] rounded-full px-5 py-2 text-xs font-semibold tracking-wide transition-all duration-300 ${
-                tab.id === activeTab 
-                  ? 'bg-white text-black shadow-md' 
-                  : 'text-gray-400 hover:text-white hover:bg-white/10'
+            <motion.button
+              key={tab.id}
+              id={`timeline-tab-${tab.id}`}
+              type="button"
+              role="tab"
+              aria-selected={tab.id === activeTab}
+              aria-controls={tab.id === activeTab ? `timeline-panel-${tab.id}` : undefined}
+              tabIndex={tab.id === activeTab ? 0 : -1}
+              onClick={() => setActiveTab(tab.id)}
+              onKeyDown={(event) => handleTabKeyDown(event, timelineTabs.indexOf(tab))}
+              className={`relative rounded-full px-4 py-2 font-body text-xs font-semibold tracking-wide transition-colors sm:px-5 ${
+                tab.id === activeTab ? 'text-main' : 'text-secondary hover:text-main'
               }`}
             >
-              {tab.label}
-            </button>
+              {tab.id === activeTab && (
+                <motion.span
+                  layoutId="timeline-tab-active"
+                  className="absolute inset-0 rounded-full border border-glacier-cyan/30 bg-glacier-cyan/10 shadow-[0_0_20px_rgba(145,216,242,0.18)]"
+                  transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
+            </motion.button>
           ))}
         </motion.div>
 
-        {/* Expanded the timeline track width to max-w-5xl to reduce scroll height */}
-        <div className="mt-12 w-full max-w-5xl mx-auto pl-2 sm:pl-0">
-          <AnimatePresence mode="wait">
-            <motion.div 
-              key={currentTab.id} 
-              initial="hidden" 
-              animate="visible" 
-              exit={{ opacity: 0, transition: { duration: 0.2 } }}
-              variants={stackVariants} 
-              className="flex flex-col gap-8 border-l border-white/15 ml-2 md:ml-4"
-            >
-              {currentTab.items.map((item, index) => (
-                <motion.article 
-                  key={`${currentTab.id}-${item.year}-${item.title}-${index}`} 
-                  variants={revealVariants} 
-                  className="relative pl-6 md:pl-10 group"
-                >
-                  <span className="absolute -left-[5px] top-2 h-2.5 w-2.5 rounded-full bg-gray-500 ring-4 ring-[#09090b] group-hover:bg-white transition-colors duration-300" />
-                  
-                  <div className="flex flex-col h-full w-full rounded-2xl border border-white/10 bg-zinc-950/85 p-5 md:p-7 text-left backdrop-blur-2xl shadow-[0_8px_30px_rgb(0,0,0,0.8)] transition-all hover:border-white/25">
-                    
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-white/10 pb-3">
-                      <span className="font-['Inter'] text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">
-                        {item.year}
-                      </span>
-                      <span className="font-['Inter'] text-[11px] font-medium text-gray-300">
-                        {item.company}
-                      </span>
-                    </div>
-                    
-                    <h3 className="font-['EB_Garamond'] tracking-tight text-2xl font-medium text-white mb-3">
-                      {item.title}
-                    </h3>
-                    
-                    <p className="font-['Inter'] text-sm leading-relaxed text-gray-300 flex-grow">
-                      {item.description}
-                    </p>
+        <div className="mt-10 w-full" id={`timeline-panel-${currentTab.id}`} role="tabpanel" aria-labelledby={`timeline-tab-${currentTab.id}`}>
+          <div className="relative flex flex-col gap-6 before:absolute before:bottom-4 before:left-[5px] before:top-4 before:w-px before:bg-gradient-to-b before:from-glacier-cyan/50 before:via-silver/15 before:to-transparent">
+            {currentTab.items.map((item, index) => (
+              <article
+                key={`${currentTab.id}-${item.year}-${item.title}-${index}`}
+                className="group relative w-full pl-6 sm:pl-9"
+              >
+                <span className="absolute left-[1px] top-2 h-2.5 w-2.5 rounded-full border border-glacier-cyan/60 bg-glacier-cyan shadow-[0_0_14px_rgba(145,216,242,0.35)] transition-colors duration-300 group-hover:bg-glacier-cyan/80" />
+                <div className="glass-panel flex h-full w-full flex-col rounded-2xl p-5 text-left md:p-7">
+                  <div className="mb-4 flex flex-col justify-between gap-2 border-b border-white/10 pb-3 sm:flex-row sm:items-center">
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-secondary">{item.year}</span>
+                    {item.company && <span className="font-body text-[11px] font-medium text-silver">{item.company}</span>}
                   </div>
-                </motion.article>
-              ))}
-            </motion.div>
-          </AnimatePresence>
+                  <h3 className="mb-3 font-display text-2xl font-medium tracking-tight text-main">{item.title}</h3>
+                  {item.bullets.length > 0 && (
+                    <ul className="flex-grow space-y-2 font-body text-sm leading-relaxed text-silver">
+                      {item.bullets.map((bullet) => (
+                        <li key={bullet} className="flex gap-2.5">
+                          <span className="mt-[0.6em] h-1 w-1 shrink-0 rounded-full bg-glacier-cyan/80" aria-hidden="true" />
+                          <span>{bullet}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
-      </div>
+      </Container>
     </section>
   );
 }

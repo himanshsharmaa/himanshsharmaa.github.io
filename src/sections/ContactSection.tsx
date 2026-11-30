@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { FiCheckCircle, FiMail, FiMessageCircle, FiSend, FiUser, FiZap } from 'react-icons/fi';
+import { FiCheckCircle, FiCopy, FiMail, FiMessageCircle, FiSend, FiZap, FiPhone, FiGithub, FiLinkedin } from 'react-icons/fi';
 import SectionHeading from '../components/SectionHeading';
+import Container from '../components/Container';
 import { contactLinks } from '../data/profile';
 
 const initialForm = {
@@ -14,6 +15,8 @@ export default function ContactSection() {
   const [formState, setFormState] = useState(initialForm);
   const [status, setStatus] = useState('idle');
   const [feedback, setFeedback] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState('');
 
   const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;
@@ -43,150 +46,191 @@ export default function ContactSection() {
     }
   };
 
+  const copyEmail = async () => {
+    setCopyFeedback('');
+
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+      await navigator.clipboard.writeText(contactLinks.email);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+      setCopyFeedback('Could not access the clipboard. Select the email address and copy it manually.');
+    }
+  };
+
   return (
-    <section id="contact" className="w-full flex flex-col items-center justify-center bg-transparent py-20 pb-40">
-      <div className="mx-auto w-full max-w-5xl bg-transparent py-24 pb-40">
-        
+    <section id="contact" aria-labelledby="contact-heading" className="w-full bg-transparent py-24 pb-32">
+      <Container>
         <SectionHeading
-          eyebrow="CONTACT"
-          title="Let's build something together"
-          description="Share your idea, timeline, or requirements. I usually respond quickly through WhatsApp, LinkedIn, or email."
+          id="contact-heading"
+          title="Let's build something real."
+          description="Open to relocation (Bengaluru, Pune, Mumbai, Chandigarh, Delhi NCR) & Remote."
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 w-full max-w-6xl mx-auto items-start mt-12">
+        <div className="mt-12 grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-2">
           
           {/* Left Card: Direct Contact */}
           <motion.div
-            initial={{ opacity: 0, y: 30, filter: 'blur(12px)' }}
-            whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-15% 0px -15% 0px' }}
-            transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-            className="flex flex-col h-full bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl transition-all w-full text-left p-6 md:p-8"
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+            className="glass-panel flex h-full w-full flex-col rounded-2xl p-6 text-left md:p-8"
           >
             <div className="flex items-center justify-start gap-4 mb-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-gray-200 ring-1 ring-white/10">
-                <FiMessageCircle className="h-5 w-5" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-glacier-cyan/10 text-glacier-cyan ring-1 ring-glacier-cyan/20">
+                <FiMessageCircle className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <p className="font-['Inter'] text-xs font-semibold uppercase tracking-[0.24em] text-gray-400">Fast response</p>
-                <h3 className="font-['EB_Garamond'] tracking-tight text-2xl font-medium text-white drop-shadow-lg mt-1">WhatsApp, LinkedIn, or email</h3>
+                <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-secondary">Direct contact</p>
+                <h3 className="mt-1 font-display text-2xl font-medium tracking-tight text-main">WhatsApp, LinkedIn, or email</h3>
               </div>
             </div>
 
-            <p className="font-['Inter'] text-sm leading-relaxed text-gray-400 drop-shadow-lg mb-8">
-              If you have a product idea, a freelance brief, or a collaboration in mind, the quickest route is WhatsApp. I also keep LinkedIn and email open for formal outreach.
+            <p className="mb-8 font-body text-sm leading-relaxed text-silver">
+              Open to relocation across Bengaluru, Pune, Mumbai, Chandigarh, Delhi NCR & Remote. Use any of the contact links below to get in touch.
             </p>
 
             <div className="mt-auto space-y-3 flex-grow">
               <a
                 href={contactLinks.whatsapp}
                 target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-between w-full bg-white/5 border border-white/10 rounded-xl p-4 transition-all hover:bg-white/10"
+                rel="noopener noreferrer"
+                className="glass-row flex w-full items-center justify-between gap-3 rounded-xl p-4"
               >
-                <span className="font-['Inter'] text-sm font-medium text-white flex items-center gap-3"><FiZap className="h-4 w-4" /> WhatsApp Me</span>
-                <span className="font-['Inter'] text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-400">Direct</span>
+                <span className="font-body flex items-center gap-3 text-sm font-medium text-main"><FiZap className="h-4 w-4" aria-hidden="true" /> WhatsApp Me</span>
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-secondary">Direct</span>
               </a>
 
               <a
                 href={contactLinks.linkedin}
                 target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-between w-full bg-white/5 border border-white/10 rounded-xl p-4 transition-all hover:bg-white/10"
+                rel="noopener noreferrer"
+                className="glass-row flex w-full items-center justify-between gap-3 rounded-xl p-4"
               >
-                <span className="font-['Inter'] text-sm font-medium text-white flex items-center gap-3"><FiUser className="h-4 w-4" /> LinkedIn Profile</span>
-                <span className="font-['Inter'] text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-400">Network</span>
+                <span className="font-body flex items-center gap-3 text-sm font-medium text-main"><FiLinkedin className="h-4 w-4" aria-hidden="true" /> LinkedIn Profile</span>
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-secondary">Network</span>
               </a>
 
               <a
-                href={`mailto:${contactLinks.email}`}
-                className="flex items-center justify-between w-full bg-white/5 border border-white/10 rounded-xl p-4 transition-all hover:bg-white/10"
+                href={contactLinks.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="glass-row flex w-full items-center justify-between gap-3 rounded-xl p-4"
               >
-                <span className="font-['Inter'] text-sm font-medium text-white flex items-center gap-3"><FiMail className="h-4 w-4" /> {contactLinks.email}</span>
-                <span className="font-['Inter'] text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-400">Email</span>
+                <span className="font-body flex items-center gap-3 text-sm font-medium text-main"><FiGithub className="h-4 w-4" aria-hidden="true" /> GitHub Profile</span>
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-secondary">Code</span>
+              </a>
+
+              <button
+                type="button"
+                aria-label={copyFeedback && !copied ? 'Copy failed. Select the email address to copy it manually.' : copied ? 'Email copied to clipboard' : `Copy ${contactLinks.email}`}
+                onClick={copyEmail}
+                className="glass-row flex w-full items-center justify-between gap-3 rounded-xl p-4"
+              >
+                <span className="flex min-w-0 items-center gap-3 break-all font-body text-xs font-medium text-main sm:text-sm">
+                  <FiMail className="h-4 w-4" aria-hidden="true" /> {contactLinks.email}
+                </span>
+                <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-secondary">
+                  {copied ? 'Copied!' : copyFeedback ? 'Try again' : 'Copy'}
+                </span>
+              </button>
+              <span className="sr-only" aria-live="polite">{copyFeedback}</span>
+
+              <a
+                href={`tel:${contactLinks.phone.replace(/\s+/g, '')}`}
+                className="glass-row flex w-full items-center justify-between gap-3 rounded-xl p-4"
+              >
+                <span className="font-body flex items-center gap-3 text-sm font-medium text-main"><FiPhone className="h-4 w-4" aria-hidden="true" /> {contactLinks.phone}</span>
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-secondary">Phone</span>
               </a>
             </div>
           </motion.div>
 
           {/* Right Card: Contact Form */}
           <motion.form
-            initial={{ opacity: 0, y: 30, filter: 'blur(12px)' }}
-            whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-15% 0px -15% 0px' }}
-            transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
             onSubmit={handleSubmit}
-            className="flex flex-col h-full bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl transition-all w-full text-left p-6 md:p-8"
+            className="glass-panel flex h-full w-full flex-col rounded-2xl p-6 text-left md:p-8"
           >
             <input type="hidden" name="_subject" value="New message from Himansh Sharma portfolio" />
 
             <div className="flex items-center justify-start gap-4 mb-8">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-gray-200 ring-1 ring-white/10">
-                <FiSend className="h-5 w-5" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-glacier-cyan/10 text-glacier-cyan ring-1 ring-glacier-cyan/20">
+                <FiSend className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <p className="font-['Inter'] text-xs font-semibold uppercase tracking-[0.24em] text-gray-400">Contact form</p>
-                <h3 className="font-['EB_Garamond'] tracking-tight text-2xl font-medium text-white drop-shadow-lg mt-1">Send project details</h3>
+                <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-secondary">Contact form</p>
+                <h3 className="mt-1 font-display text-2xl font-medium tracking-tight text-main">Send project details</h3>
               </div>
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2 w-full">
               <label className="flex flex-col space-y-2 w-full">
-                <span className="font-['Inter'] text-xs font-medium text-gray-400 uppercase tracking-wider">Name</span>
+                <span className="font-body text-xs font-medium uppercase tracking-wider text-secondary">Name</span>
                 <input
                   type="text"
                   name="name"
+                  autoComplete="name"
                   value={formState.name}
                   onChange={handleChange}
                   required
-                  placeholder="Your name"
-                  className="w-full box-border rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 font-['Inter'] text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-white/30 focus:bg-white/10 transition-all"
+                  placeholder="Full name…"
+                  className="w-full box-border rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 font-body text-sm text-main placeholder:text-secondary transition-colors focus-visible:border-glacier-cyan/50 focus-visible:bg-white/10"
                 />
               </label>
 
               <label className="flex flex-col space-y-2 w-full">
-                <span className="font-['Inter'] text-xs font-medium text-gray-400 uppercase tracking-wider">Email</span>
+                <span className="font-body text-xs font-medium uppercase tracking-wider text-secondary">Email</span>
                 <input
                   type="email"
                   name="email"
+                  autoComplete="email"
+                  spellCheck={false}
                   value={formState.email}
                   onChange={handleChange}
                   required
-                  placeholder="Your email"
-                  className="w-full box-border rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 font-['Inter'] text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-white/30 focus:bg-white/10 transition-all"
+                  placeholder="you@example.com…"
+                  className="w-full box-border rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 font-body text-sm text-main placeholder:text-secondary transition-colors focus-visible:border-glacier-cyan/50 focus-visible:bg-white/10"
                 />
               </label>
             </div>
 
             <label className="flex flex-col space-y-2 w-full mt-5 flex-grow">
-              <span className="font-['Inter'] text-xs font-medium text-gray-400 uppercase tracking-wider">Message</span>
+              <span className="font-body text-xs font-medium uppercase tracking-wider text-secondary">Message</span>
               <textarea
                 name="message"
                 value={formState.message}
                 onChange={handleChange}
                 required
                 rows={5}
-                placeholder="Tell me about the project, timeline, or idea."
-                className="w-full h-full min-h-[140px] box-border rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 font-['Inter'] text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-white/30 focus:bg-white/10 transition-all resize-none"
+                placeholder="Project, timeline, or idea…"
+                className="h-full min-h-[140px] w-full box-border resize-none rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 font-body text-sm text-main placeholder:text-secondary transition-colors focus-visible:border-glacier-cyan/50 focus-visible:bg-white/10"
               />
             </label>
 
             <button
               type="submit"
               disabled={status === 'sending'}
-              className="font-['Inter'] mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/10 px-5 py-4 text-sm font-semibold text-white backdrop-blur-md transition-all hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-70"
+              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-glacier-cyan/30 bg-glacier-cyan/10 px-5 py-4 font-body text-sm font-semibold text-main backdrop-blur-md transition-colors hover:border-glacier-cyan/50 hover:bg-glacier-cyan/20 disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {status === 'sending' ? 'Sending...' : 'Send Message'}
+              {status === 'sending' ? 'Sending…' : 'Send Message'}
             </button>
 
             {feedback && (
-              <p className="font-['Inter'] mt-4 inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-gray-400">
-                {status === 'success' && <FiCheckCircle className="h-4 w-4 text-green-400" />}
+              <p role="status" aria-live="polite" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 font-body text-sm text-silver">
+                {status === 'success' && <FiCheckCircle className="h-4 w-4 text-glacier-cyan" aria-hidden="true" />}
                 {feedback}
               </p>
             )}
           </motion.form>
         </div>
-      </div>
+        </Container>
     </section>
   );
 }
