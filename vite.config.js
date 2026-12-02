@@ -8,7 +8,8 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return;
-          if (id.includes('framer-motion')) return 'vendor-motion';
+          if (id.includes('three')) return 'vendor-three';
+          if (id.includes('gsap') || id.includes('lenis')) return 'vendor-scroll';
           if (id.includes('react-dom') || id.includes('/react/')) return 'vendor-react';
         },
       },

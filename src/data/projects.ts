@@ -1,23 +1,78 @@
-export const projects = [
+export type ProjectCategory = 'all' | 'ai-cv' | 'systems' | 'fullstack';
+
+export interface ProjectEntry {
+  id: 'aura' | 'ghost' | 'sentimentai' | 'examify';
+  code: string;
+  category: Exclude<ProjectCategory, 'all'>;
+  categoryLabel: string;
+  year: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  impact: string;
+  stack: string[];
+  githubUrl: string | null;
+  demoUrl: string | null;
+  imageSrc?: string;
+  architectureNodes: string[];
+}
+
+export const projectFilters: ReadonlyArray<{ id: ProjectCategory; label: string }> = [
+  { id: 'all', label: 'All Archive' },
+  { id: 'ai-cv', label: 'AI & Computer Vision' },
+  { id: 'systems', label: 'Agents & NLP' },
+  { id: 'fullstack', label: 'Full-Stack Web' },
+];
+
+export const projects: ProjectEntry[] = [
   {
+    id: 'aura',
+    code: 'ORB-01',
+    category: 'ai-cv',
+    categoryLabel: 'AI & Computer Vision',
+    year: '2026',
     title: 'Aura',
     subtitle: 'Voice-Based Multimodal AI Companion',
     description:
       'Built a low-latency multimodal AI assistant integrating Whisper STT, Llama 2, and Edge-TTS alongside parallel OpenCV/DeepFace facial-emotion recognition for context-aware responses with sub-200ms latency.',
     impact: 'Sub-200ms Latency',
     stack: ['Python', 'Whisper', 'Llama 2', 'Edge-TTS', 'OpenCV', 'DeepFace'],
+    githubUrl: null,
     demoUrl: null,
+    architectureNodes: [
+      'Audio Capture -> Whisper STT',
+      'Parallel Vision Frame -> OpenCV + DeepFace',
+      'Emotion-Conditioned Context -> Llama 2',
+      'Streaming Prosody Output -> Edge-TTS (<200ms)',
+    ],
   },
   {
+    id: 'ghost',
+    code: 'ORB-02',
+    category: 'systems',
+    categoryLabel: 'Autonomous Audit Agent',
+    year: '2026',
     title: 'Ghost Data Deletion Audit Agent',
     subtitle: 'Autonomous Compliance Verification Agent',
     description:
-      'Developed an autonomous data deletion compliance agent to trace and validate record removal across multi-table SQL schemas and system logs, generating automated audit verification reports. Benchmarked against multi-stage compliance test suites during Orchestrate\'26 (24-hour national AI hackathon).',
-    impact: 'Orchestrate\'26 National Competitor',
+      "Developed an autonomous data deletion compliance agent to trace and validate record removal across multi-table SQL schemas and system logs, generating automated audit verification reports. Benchmarked against multi-stage compliance test suites during Orchestrate'26 (24-hour national AI hackathon).",
+    impact: "Orchestrate'26 National Competitor",
     stack: ['Python', 'SQLite', 'Pandas', 'Automated Log & Schema Parsing'],
+    githubUrl: null,
     demoUrl: null,
+    architectureNodes: [
+      'Deletion Request Trigger + Entity Key',
+      'Foreign-Key Dependency Traversal (SQLite)',
+      'System Log & Orphan Residue Sweep (Pandas)',
+      'Deterministic Verification Ledger & Report',
+    ],
   },
   {
+    id: 'sentimentai',
+    code: 'ORB-03',
+    category: 'systems',
+    categoryLabel: 'NLP Analytics Pipeline',
+    year: '2025',
     title: 'SentimentAI',
     subtitle: 'Full-Stack NLP Analytics Platform',
     description:
@@ -26,8 +81,19 @@ export const projects = [
     stack: ['Python', 'FastAPI', 'DistilBERT', 'VADER', 'SQLite', 'JavaScript'],
     githubUrl: 'https://github.com/himanshsharmaa/SentimentAI',
     demoUrl: null,
+    architectureNodes: [
+      'Text Normalization & Tokenization',
+      'Dual Scoring: DistilBERT Context + VADER Lexicon',
+      'FastAPI Async Inference Router',
+      'SQLite History & Live Trend Persistence',
+    ],
   },
   {
+    id: 'examify',
+    code: 'ORB-04',
+    category: 'fullstack',
+    categoryLabel: 'Full-Stack Assessment System',
+    year: '2025',
     title: 'Examify',
     subtitle: 'Full-Stack Online Examination Portal',
     description:
@@ -36,5 +102,12 @@ export const projects = [
     stack: ['PHP', 'JavaScript', 'MySQL', 'Tailwind CSS'],
     githubUrl: 'https://github.com/himanshsharmaa/Examify?tab=readme-ov-file#-examify',
     demoUrl: null,
+    imageSrc: '/images/project/Examify.png',
+    architectureNodes: [
+      'Role-Based Auth: Admin, Proctor & Candidate',
+      'Timed Assessment State & Anti-Replay Checks',
+      'Automated Result Grading Engine (PHP + MySQL)',
+      'Instant Exportable Marksheet & Cohort Analytics',
+    ],
   },
 ];

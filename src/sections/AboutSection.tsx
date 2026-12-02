@@ -1,80 +1,102 @@
-import { motion } from 'framer-motion';
-import SectionHeading from '../components/SectionHeading';
-import Container from '../components/Container';
+import { StageEyebrow } from '../components/StageEyebrow';
 
-export default function AboutSection() {
+const ENGINEERING_PILLARS = [
+  {
+    index: '01',
+    domain: 'Computer Vision & Edge Inference',
+    summary:
+      'Fine-tuning YOLOv8 and OpenCV pipelines across thousands of annotated frames to lower latency while raising detection precision.',
+    proof: 'Astor AI · +20% inference speed across 5,000+ images',
+  },
+  {
+    index: '02',
+    domain: 'Voice Agents & Applied LLM Workflows',
+    summary:
+      'Orchestrating Whisper STT, Llama 2, IBM Granite, and Edge-TTS with parallel affect signals for sub-200ms interactive voice loops.',
+    proof: 'Aura (<200ms loop) · IBM Granite (35% faster simulated resolution)',
+  },
+  {
+    index: '03',
+    domain: 'Full-Stack & Spatial Web Architecture',
+    summary:
+      'Connecting Python FastAPI, SQLite/MySQL schemas, and RBAC portals with responsive Three.js/WebGL frontends designed from first principles.',
+    proof: 'Keplor Tech · Examify (+70% admin result-processing gain)',
+  },
+] as const;
+
+export function AboutSection() {
   return (
-    <section id="about" aria-labelledby="about-heading" className="w-full bg-transparent py-24">
-      <Container>
-        <SectionHeading
-          id="about-heading"
-          title="About"
-          description="Computer Science student at Punjab Technical University, expected to graduate in June 2027. Building production AI/ML pipelines, computer-vision workflows, LLM/RAG agents, and full-stack applications."
-        />
+    <section
+      id="about"
+      aria-labelledby="about-heading"
+      className="relative z-10 py-24 sm:py-32"
+    >
+      <div className="orbital-frame">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+          {/* Left editorial identity thesis */}
+          <div className="lg:col-span-5" data-reveal>
+            <StageEyebrow stageId="about" className="mb-5" />
+            <h2
+              id="about-heading"
+              className="font-editorial text-[length:var(--text-h2)] leading-[1.08] text-[var(--ink-primary)]"
+            >
+              Engineering clarity from model weights to deployed interfaces.
+            </h2>
 
-        <div className="mt-12 grid w-full grid-cols-1 gap-8 lg:grid-cols-2">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="glass-panel flex h-full flex-col rounded-2xl p-6 text-left md:p-8"
-          >
-            <h3 className="mb-4 font-display text-2xl font-medium tracking-tight text-text-main md:text-3xl">
-              Open to relocation & remote
-            </h3>
-            <p className="mb-6 font-body text-sm leading-relaxed text-text-secondary">
-              Open to relocation across Bengaluru, Pune, Mumbai, Chandigarh, Delhi NCR & Remote.
+            <p className="mt-6 text-[length:var(--text-body)] text-[var(--ink-secondary)] leading-[1.7] max-w-[50ch]">
+              I work across the practical gap between model research and user-facing software. Across internships at{' '}
+              <span className="text-[var(--ink-primary)] font-medium">Astor AI</span>,{' '}
+              <span className="text-[var(--ink-primary)] font-medium">Keplor Tech</span>, and{' '}
+              <span className="text-[var(--ink-primary)] font-medium">IBM / Edunet Foundation</span>, I have tuned
+              real-time vision pipelines, shipped FastAPI inference APIs, and led WebGL frontend execution.
             </p>
-            <div className="space-y-3 font-body text-sm text-text-secondary">
-              <p className="flex items-start gap-3">
-                <span className="shrink-0 mt-0.5 text-glacier-cyan">→</span>
-                <span>B.Tech Computer Science & Engineering — Punjab Technical University (Main Campus), Jalandhar, Punjab · Expected June 2027</span>
-              </p>
-              <p className="flex items-start gap-3">
-                <span className="shrink-0 mt-0.5 text-glacier-cyan">→</span>
-                <span>Diploma Computer Science & Engineering — Government Polytechnic, Nilokheri, Karnal, Haryana</span>
-              </p>
-              <p className="flex items-start gap-3">
-                <span className="shrink-0 mt-0.5 text-glacier-cyan">→</span>
-                <span>Contact: +91 7678609018 · himanshsharma046@gmail.com</span>
-              </p>
-            </div>
-          </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="glass-panel flex h-full flex-col rounded-2xl p-6 text-left md:p-8"
-          >
-            <h3 className="mb-4 font-display text-2xl font-medium tracking-tight text-text-main md:text-3xl">
-              What I build
-            </h3>
-            <p className="mb-6 font-body text-sm leading-relaxed text-text-secondary">
-              Production AI/ML pipelines, low-latency multimodal assistants, computer vision workflows, and full-stack web applications.
-            </p>
-            <div className="space-y-3 font-body text-sm text-text-secondary">
-              <p className="flex items-start gap-3">
-                <span className="shrink-0 mt-0.5 text-glacier-cyan">→</span>
-                <span>YOLOv8 fine-tuning across 5,000+ annotated images — 20% faster inference</span>
-              </p>
-              <p className="flex items-start gap-3">
-                <span className="shrink-0 mt-0.5 text-glacier-cyan">→</span>
-                <span>LLM/RAG agents with Whisper STT and Edge-TTS — sub-200ms voice latency</span>
-              </p>
-              <p className="flex items-start gap-3">
-                <span className="shrink-0 mt-0.5 text-glacier-cyan">→</span>
-                <span>IBM Granite financial literacy agent — 35% reduction in simulated query-resolution time</span>
-              </p>
-              <p className="flex items-start gap-3">
-                <span className="shrink-0 mt-0.5 text-glacier-cyan">→</span>
-                <span>Online examination portal with RBAC — 70% higher admin result-processing efficiency</span>
-              </p>
+            <div className="mt-8 pt-6 hairline-t grid grid-cols-2 gap-6 text-[0.875rem]">
+              <div>
+                <span className="block font-telemetry text-[0.7rem] tracking-[0.12em] uppercase text-[var(--ink-muted)]">
+                  Education
+                </span>
+                <span className="mt-1 block text-[var(--ink-primary)] font-medium">B.Tech CSE · IKGPTU</span>
+                <span className="block text-[var(--ink-muted)] text-xs">Expected June 2027</span>
+              </div>
+              <div>
+                <span className="block font-telemetry text-[0.7rem] tracking-[0.12em] uppercase text-[var(--ink-muted)]">
+                  Focus Domain
+                </span>
+                <span className="mt-1 block text-[var(--ink-primary)] font-medium">AI Systems &amp; CV</span>
+                <span className="block text-[var(--ink-muted)] text-xs">Hybrid / Remote Ready</span>
+              </div>
             </div>
-          </motion.div>
+          </div>
+
+          {/* Right numbered capabilities index — borderless hairline architecture */}
+          <div className="lg:col-span-7 flex flex-col" data-reveal>
+            {ENGINEERING_PILLARS.map((pillar, idx) => (
+              <article
+                key={pillar.index}
+                className={`py-7 ${idx === 0 ? 'hairline-t' : ''} hairline-b grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-6 items-baseline`}
+              >
+                <div className="sm:col-span-2">
+                  <span className="font-telemetry text-xs tracking-[0.14em] text-[var(--accent-solar)]">
+                    {pillar.index}
+                  </span>
+                </div>
+                <div className="sm:col-span-10">
+                  <h3 className="font-editorial text-[length:var(--text-h3)] text-[var(--ink-primary)]">
+                    {pillar.domain}
+                  </h3>
+                  <p className="mt-2.5 text-[0.95rem] text-[var(--ink-secondary)] leading-[1.65] max-w-[56ch]">
+                    {pillar.summary}
+                  </p>
+                  <p className="mt-3 font-telemetry text-[0.75rem] text-[var(--accent-ion)]">
+                    {pillar.proof}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
-      </Container>
+      </div>
     </section>
   );
 }

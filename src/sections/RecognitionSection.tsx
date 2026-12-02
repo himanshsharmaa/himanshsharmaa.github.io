@@ -1,48 +1,70 @@
-import { motion } from 'framer-motion';
-import SectionHeading from '../components/SectionHeading';
-import Container from '../components/Container';
 import { timelineTabs } from '../data/timeline';
+import { StageEyebrow } from '../components/StageEyebrow';
 
-const recognitionItems =
-  timelineTabs.find((tab) => tab.id === 'certifications')?.items ?? [];
+export function RecognitionSection() {
+  const certGroup = timelineTabs.find((tab) => tab.id === 'certifications');
+  const items = certGroup?.items ?? [];
+  const featured = items[0];
+  const credentials = items.slice(1);
 
-export default function RecognitionSection() {
   return (
-    <section id="recognition" aria-labelledby="recognition-heading" className="w-full bg-transparent py-24">
-      <Container>
-        <SectionHeading
-          id="recognition-heading"
-          title="Recognition & Certifications"
-          description="Hackathons, certifications, and credentials earned across AI, cloud, and machine learning."
-        />
-
-        <div className="mt-12 grid w-full grid-cols-1 gap-6 lg:grid-cols-2">
-          {recognitionItems.map((item, index) => (
-            <motion.div
-              key={item.title}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.06 }}
-              className="glass-panel flex h-full flex-col rounded-2xl p-6 text-left md:p-8"
-            >
-              <div className="mb-4 flex flex-col justify-between gap-2 border-b border-white/10 pb-3 sm:flex-row sm:items-center">
-                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-secondary">{item.year}</span>
-                {item.company && (
-                  <span className="font-body text-[11px] font-medium text-silver">{item.company}</span>
-                )}
-              </div>
-              <h3 className="mb-2 font-display text-xl font-medium tracking-tight text-main">{item.title}</h3>
-              <span className="mb-3 inline-block font-body text-xs font-semibold uppercase tracking-[0.14em] text-glacier-cyan">
-                {item.company ? 'Certification' : 'Hackathon'}
-              </span>
-              {item.bullets.length > 0 && (
-                <p className="font-body text-sm leading-relaxed text-silver">{item.bullets[0]}</p>
-              )}
-            </motion.div>
-          ))}
+    <section
+      id="recognition"
+      aria-labelledby="recognition-heading"
+      className="relative z-10 py-24 sm:py-32"
+    >
+      <div className="orbital-frame">
+        <div className="mb-10" data-reveal>
+          <StageEyebrow stageId="recognition" className="mb-4" />
+          <h2
+            id="recognition-heading"
+            className="font-editorial text-[length:var(--text-h2)] leading-[1.08] text-[var(--ink-primary)]"
+          >
+            Competitive Milestones &amp; Certifications
+          </h2>
         </div>
-      </Container>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start" data-reveal>
+          {/* Featured Hackathon / National Milestone */}
+          {featured && (
+            <article className="lg:col-span-5 pt-6 pb-8 border-t border-b border-[var(--line-solar)]">
+              <span className="font-telemetry text-xs tracking-[0.14em] uppercase text-[var(--accent-solar)]">
+                Featured Competition · {featured.year}
+              </span>
+              <h3 className="mt-3 font-editorial text-2xl sm:text-3xl text-[var(--ink-primary)] leading-snug">
+                {featured.title}
+              </h3>
+              {featured.bullets.map((line) => (
+                <p key={line} className="mt-4 text-[0.95rem] text-[var(--ink-secondary)] leading-[1.68]">
+                  {line}
+                </p>
+              ))}
+            </article>
+          )}
+
+          {/* Verified Certification Ledger */}
+          <div className="lg:col-span-7 hairline-t">
+            {credentials.map((cert) => (
+              <article
+                key={`${cert.title}-${cert.year}`}
+                className="py-5 hairline-b grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-baseline"
+              >
+                <span className="sm:col-span-3 font-telemetry text-xs text-[var(--ink-muted)]">
+                  {cert.year}
+                </span>
+                <div className="sm:col-span-9 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-x-6 gap-y-1.5">
+                  <h3 className="text-[1rem] font-medium text-[var(--ink-primary)] leading-snug">{cert.title}</h3>
+                  {cert.company && (
+                    <span className="font-telemetry text-xs text-[var(--accent-solar)] shrink-0">
+                      {cert.company}
+                    </span>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

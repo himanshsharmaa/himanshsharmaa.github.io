@@ -1,91 +1,60 @@
-import { motion } from 'framer-motion';
-import type { MouseEvent } from 'react';
-import { FiCode, FiCpu, FiDatabase, FiLayers } from 'react-icons/fi';
-import SectionHeading from '../components/SectionHeading';
-import Container from '../components/Container';
 import { skillGroups } from '../data/skills';
+import { StageEyebrow } from '../components/StageEyebrow';
 
-const categoryIcons = [FiCode, FiCpu, FiDatabase, FiLayers];
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
-  },
-};
-
-const containerVariants = {
-  hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.04, delayChildren: 0.1 },
-  },
-};
-
-const pillVariants = {
-  hidden: { opacity: 0, y: 6 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { ease: [0.16, 1, 0.3, 1] },
-  },
-};
-
-export default function SkillsSection() {
-  const setSpotlight = (event: MouseEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty('--x', `${event.clientX - rect.left}px`);
-    event.currentTarget.style.setProperty('--y', `${event.clientY - rect.top}px`);
-  };
-
+export function SkillsSection() {
   return (
-    <section id="skills" aria-labelledby="skills-heading" className="w-full bg-transparent py-24">
-      <Container>
-        <SectionHeading id="skills-heading" title="Core skills and tools" description="Frontend, backend, databases, AI/ML, and developer tooling used across production and experimental projects." />
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-15% 0px -15% 0px' }}
-          variants={containerVariants}
-          className="grid w-full grid-cols-1 gap-6 md:grid-cols-2"
-        >
-          {skillGroups.map((group, i) => (
-            <motion.div
-              key={group.title}
-              variants={cardVariants}
-              onMouseMove={setSpotlight}
-              whileHover={{ y: -2 }}
-              transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-              className="glass-panel spotlight-surface flex h-full flex-col rounded-2xl p-6 text-left md:p-8"
+    <section
+      id="skills"
+      aria-labelledby="skills-heading"
+      className="relative z-10 py-24 sm:py-32"
+    >
+      <div className="orbital-frame">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 pb-10 hairline-b" data-reveal>
+          <div className="lg:col-span-6">
+            <StageEyebrow stageId="skills" className="mb-4" />
+            <h2
+              id="skills-heading"
+              className="font-editorial text-[length:var(--text-h2)] leading-[1.08] text-[var(--ink-primary)]"
             >
-              <div className="mb-5 flex min-w-0 items-center gap-3">
-                <span className="shrink-0 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-glacier-cyan">{String(i + 1).padStart(2, '0')}</span>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-glacier-cyan/20 bg-glacier-cyan/10 text-glacier-cyan">
-                  {(() => {
-                    const Icon = categoryIcons[i] ?? FiLayers;
-                    return <Icon className="h-4 w-4" aria-hidden="true" />;
-                  })()}
+              Technical Instrumentation
+            </h2>
+          </div>
+          <div className="lg:col-span-6 lg:self-end">
+            <p className="text-[length:var(--text-body)] text-[var(--ink-secondary)] leading-[1.65] max-w-[52ch]">
+              Production tools spanning model fine-tuning, conversational AI orchestration, low-level languages, and
+              full-stack cloud delivery.
+            </p>
+          </div>
+        </div>
+
+        <div data-reveal>
+          {skillGroups.map((group, idx) => (
+            <div
+              key={group.title}
+              className="py-8 hairline-b grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-start"
+            >
+              <div className="md:col-span-4 flex items-baseline gap-3">
+                <span className="font-telemetry text-xs tracking-[0.14em] text-[var(--accent-solar)]">
+                  {String(idx + 1).padStart(2, '0')}
                 </span>
-                <p className="min-w-0 font-body text-xs font-bold uppercase tracking-[0.2em] text-silver md:text-sm">{group.title}</p>
+                <h3 className="font-editorial text-2xl text-[var(--ink-primary)]">{group.title}</h3>
               </div>
-              <motion.div variants={containerVariants} className="flex flex-grow flex-wrap items-start gap-2.5">
-                {group.items.map((item) => (
-                  <motion.span
-                    key={item}
-                    variants={pillVariants}
-                    whileHover={{ y: -2 }}
-                    transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-                    className="whitespace-nowrap rounded-full border border-white/10 bg-white/5 px-3 py-1.5 font-body text-sm font-normal text-silver transition-colors hover:border-glacier-cyan/40 hover:bg-glacier-cyan/10 hover:text-main"
+
+              <ul className="md:col-span-8 flex flex-wrap gap-x-6 gap-y-2.5 list-none pl-0">
+                {group.items.map((skill) => (
+                  <li
+                    key={skill}
+                    className="text-[0.98rem] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors flex items-center gap-2"
                   >
-                    {item}
-                  </motion.span>
+                    <span aria-hidden="true" className="w-1 h-1 rounded-full bg-[var(--accent-ion)] opacity-75" />
+                    <span>{skill}</span>
+                  </li>
                 ))}
-              </motion.div>
-            </motion.div>
+              </ul>
+            </div>
           ))}
-        </motion.div>
-      </Container>
+        </div>
+      </div>
     </section>
   );
 }

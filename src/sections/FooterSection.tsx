@@ -1,45 +1,35 @@
-import { FiArrowUp, FiGithub, FiLinkedin } from 'react-icons/fi';
-import Container from '../components/Container';
+import { ArrowUp } from 'lucide-react';
+import { useOrbitalStage } from '../context/OrbitalStageContext';
 
-const footerLinks = [
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/himanshsharmaa', Icon: FiLinkedin },
-  { label: 'GitHub', href: 'https://github.com/himanshsharmaa', Icon: FiGithub },
-];
+export function FooterSection() {
+  const { reducedMotion, activeStageMeta, returnToTop } = useOrbitalStage();
 
-export default function FooterSection() {
   return (
-    <footer className="w-full border-t border-white/[0.08] bg-transparent py-8">
-      <Container className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <p className="font-['Inter'] text-sm text-slate-300">
-            Designed &amp; built by <a href="https://www.linkedin.com/in/himanshsharmaa" className="font-semibold text-slate-200 transition hover:text-sky-200">Himansh Sharma</a>
-          </p>
-          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">Engineering intelligent systems and scalable web products.</p>
+    <footer className="relative z-10 hairline-t bg-[#05070B]/90">
+      <div className="orbital-frame py-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[0.82rem] text-[var(--ink-muted)]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="text-[var(--ink-primary)] font-medium">Himansh Sharma</span>
+          <span aria-hidden="true">·</span>
+          <span>The Orbital Archive</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-telemetry text-xs">© 2026</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {footerLinks.map(({ label, href, Icon }) => (
-            <a
-              key={label}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={label}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-300 transition hover:border-sky-300/40 hover:bg-white/10 hover:text-white"
-            >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-            </a>
-          ))}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <span className="font-telemetry text-[0.7rem] tracking-[0.1em] uppercase" data-testid="footer-stage-status">
+            Stage {activeStageMeta.index} / 07 · {reducedMotion ? 'Motion: Reduced' : 'Trajectory: Active'}
+          </span>
 
-          <a
-            href="#intro"
-            className="inline-flex h-11 items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 font-['Inter'] text-sm font-semibold text-slate-300 transition hover:border-sky-300/40 hover:bg-white/10 hover:text-white"
+          <button
+            type="button"
+            onClick={returnToTop}
+            className="inline-flex items-center gap-1.5 min-h-[44px] text-[var(--ink-secondary)] hover:text-[var(--accent-solar)] cursor-pointer"
           >
-            Back to top
-            <FiArrowUp className="h-4 w-4" aria-hidden="true" />
-          </a>
+            <span>Return to Zenith</span>
+            <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
         </div>
-      </Container>
+      </div>
     </footer>
   );
 }

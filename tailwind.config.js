@@ -1,28 +1,25 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
-  future: {
-    hoverOnlyWhenSupported: true,
-  },
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  darkMode: 'class',
   theme: {
     extend: {
-      fontFamily: {
-        display: ['Cormorant Garamond', 'Georgia', 'serif'],
-        body: ['Manrope', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
-      },
       colors: {
-        ink: '#0f0f12',
-        surface: '#111827',
-        surfaceAlt: '#1b2233',
-        line: 'rgba(255, 255, 255, 0.10)',
-        brand: '#ffffff',
+        void: '#05070B',
+        abyss: '#080D15',
+        starlight: '#F3F6FA',
+        mist: '#B2C0CE',
+        muted: '#8D9FB0',
+        solar: '#D4AF7A',
+        ion: '#84CEEE',
       },
-      boxShadow: {
-        glow: '0 0 0 1px rgba(255, 255, 255, 0.10), 0 18px 60px rgba(0, 0, 0, 0.22)',
+      fontFamily: {
+        display: ['Zodiak', 'Georgia', 'Times New Roman', 'serif'],
+        sans: ['Switzer', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        mono: ['IBM Plex Mono', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
       },
-      backgroundImage: {
-        'radial-glow': 'radial-gradient(circle at top, rgba(255, 255, 255, 0.08), transparent 48%)',
+      maxWidth: {
+        editorial: '78rem',
       },
     },
   },

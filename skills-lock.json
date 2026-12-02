@@ -43,6 +43,12 @@
       "skillPath": "skills/ask-sonner/SKILL.md",
       "computedHash": "a8f87d90fb3cb0ef2766c98e4953e8206af59387fadb8f06dd796df769606275"
     },
+    "awwwards-web-design": {
+      "source": "owenisas/awwwards-web-design",
+      "sourceType": "github",
+      "skillPath": "skills/awwwards-web-design/SKILL.md",
+      "computedHash": "8f9b21e96d20e254f41c0d677df5b05bce539545ff313a182ad5a8df03316355"
+    },
     "break-ui": {
       "source": "emilkowalski/skills",
       "sourceType": "github",
@@ -83,7 +89,7 @@
       "source": "udaysharmadev/Gravitas",
       "sourceType": "github",
       "skillPath": "skills/gravitas/SKILL.md",
-      "computedHash": "5d80d2ba5e74b151cff1ce9b4d1409019b22939154d82a938ad280554c447695"
+      "computedHash": "ad83add1c58ce80207e55b625b9db359c71b9c4efd84300d2ae6788b8aa10de2"
     },
     "gravitas-typescript": {
       "source": "udaysharmadev/Gravitas",

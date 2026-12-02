@@ -1,100 +1,108 @@
-import { motion } from 'framer-motion';
-import { useMemo, useState, type KeyboardEvent } from 'react';
-import SectionHeading from '../components/SectionHeading';
-import Container from '../components/Container';
 import { timelineTabs } from '../data/timeline';
+import { StageEyebrow } from '../components/StageEyebrow';
 
-export default function TimelineSection() {
-  const [activeTab, setActiveTab] = useState(timelineTabs[0].id);
-  const currentTab = useMemo(() => timelineTabs.find((tab) => tab.id === activeTab) ?? timelineTabs[0], [activeTab]);
+export function TimelineSection() {
+  const experienceGroup = timelineTabs.find((tab) => tab.id === 'experience');
+  const educationGroup = timelineTabs.find((tab) => tab.id === 'education');
 
-  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let nextIndex: number | undefined;
-    if (event.key === 'ArrowRight') nextIndex = (index + 1) % timelineTabs.length;
-    if (event.key === 'ArrowLeft') nextIndex = (index - 1 + timelineTabs.length) % timelineTabs.length;
-    if (event.key === 'Home') nextIndex = 0;
-    if (event.key === 'End') nextIndex = timelineTabs.length - 1;
-    if (nextIndex === undefined) return;
-    event.preventDefault();
-    const nextTab = timelineTabs[nextIndex];
-    setActiveTab(nextTab.id);
-    document.getElementById(`timeline-tab-${nextTab.id}`)?.focus();
-  };
+  const experienceItems = experienceGroup?.items ?? [];
+  const educationItems = educationGroup?.items ?? [];
 
   return (
-    <section id="experience" className="w-full bg-transparent py-24" aria-labelledby="experience-heading">
-      <Container>
-        <SectionHeading
-          id="experience-heading"
-          title="Work, education, and certifications"
-          description="A concise timeline of hands-on roles, academic milestones, and certifications that shaped my product and engineering approach."
-        />
+    <section
+      id="experience"
+      aria-labelledby="experience-heading"
+      className="relative z-10 py-24 sm:py-32"
+    >
+      <div className="orbital-frame">
+        {/* Left-weighted ledger preserves open right-hand space for the Stage 04 gravitational singularity */}
+        <div className="max-w-2xl lg:max-w-[42rem]" data-reveal>
+          <StageEyebrow stageId="experience" className="mb-4" />
+          <h2
+            id="experience-heading"
+            className="font-editorial text-[length:var(--text-h2)] leading-[1.08] text-[var(--ink-primary)]"
+          >
+            Experience &amp; Academic Foundations
+          </h2>
+          <p className="mt-4 text-[length:var(--text-body)] text-[var(--ink-secondary)] max-w-[54ch]">
+            Production ML deployments, AI workflow engineering, and technical leadership across industry and campus
+            teams.
+          </p>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="glass-panel mt-2 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full p-1.5"
-          role="tablist"
-          aria-label="Timeline categories"
-        >
-          {timelineTabs.map((tab) => (
-            <motion.button
-              key={tab.id}
-              id={`timeline-tab-${tab.id}`}
-              type="button"
-              role="tab"
-              aria-selected={tab.id === activeTab}
-              aria-controls={tab.id === activeTab ? `timeline-panel-${tab.id}` : undefined}
-              tabIndex={tab.id === activeTab ? 0 : -1}
-              onClick={() => setActiveTab(tab.id)}
-              onKeyDown={(event) => handleTabKeyDown(event, timelineTabs.indexOf(tab))}
-              className={`relative rounded-full px-4 py-2 font-body text-xs font-semibold tracking-wide transition-colors sm:px-5 ${
-                tab.id === activeTab ? 'text-main' : 'text-secondary hover:text-main'
-              }`}
-            >
-              {tab.id === activeTab && (
-                <motion.span
-                  layoutId="timeline-tab-active"
-                  className="absolute inset-0 rounded-full border border-glacier-cyan/30 bg-glacier-cyan/10 shadow-[0_0_20px_rgba(145,216,242,0.18)]"
-                  transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-                />
-              )}
-              <span className="relative z-10">{tab.label}</span>
-            </motion.button>
-          ))}
-        </motion.div>
-
-        <div className="mt-10 w-full" id={`timeline-panel-${currentTab.id}`} role="tabpanel" aria-labelledby={`timeline-tab-${currentTab.id}`}>
-          <div className="relative flex flex-col gap-6 before:absolute before:bottom-4 before:left-[5px] before:top-4 before:w-px before:bg-gradient-to-b before:from-glacier-cyan/50 before:via-silver/15 before:to-transparent">
-            {currentTab.items.map((item, index) => (
-              <article
-                key={`${currentTab.id}-${item.year}-${item.title}-${index}`}
-                className="group relative w-full pl-6 sm:pl-9"
-              >
-                <span className="absolute left-[1px] top-2 h-2.5 w-2.5 rounded-full border border-glacier-cyan/60 bg-glacier-cyan shadow-[0_0_14px_rgba(145,216,242,0.35)] transition-colors duration-300 group-hover:bg-glacier-cyan/80" />
-                <div className="glass-panel flex h-full w-full flex-col rounded-2xl p-5 text-left md:p-7">
-                  <div className="mb-4 flex flex-col justify-between gap-2 border-b border-white/10 pb-3 sm:flex-row sm:items-center">
-                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-secondary">{item.year}</span>
-                    {item.company && <span className="font-body text-[11px] font-medium text-silver">{item.company}</span>}
+          {/* Experience Ledger */}
+          <div className="mt-12">
+            <h3 className="font-telemetry text-xs tracking-[0.14em] uppercase text-[var(--accent-solar)] mb-4">
+              Industry &amp; Leadership
+            </h3>
+            <div className="hairline-t">
+              {experienceItems.map((item) => (
+                <article
+                  key={`${item.company}-${item.year}`}
+                  className="py-7 hairline-b grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-baseline transition-colors duration-200 hover:bg-[#080D15]/70 md:-mx-4 md:px-4"
+                >
+                  <div className="md:col-span-4">
+                    <p className="font-telemetry text-[0.78rem] text-[var(--ink-muted)] leading-relaxed">
+                      {item.year}
+                    </p>
                   </div>
-                  <h3 className="mb-3 font-display text-2xl font-medium tracking-tight text-main">{item.title}</h3>
-                  {item.bullets.length > 0 && (
-                    <ul className="flex-grow space-y-2 font-body text-sm leading-relaxed text-silver">
-                      {item.bullets.map((bullet) => (
-                        <li key={bullet} className="flex gap-2.5">
-                          <span className="mt-[0.6em] h-1 w-1 shrink-0 rounded-full bg-glacier-cyan/80" aria-hidden="true" />
-                          <span>{bullet}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </article>
-            ))}
+                  <div className="md:col-span-8">
+                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                      <h4 className="font-editorial text-xl text-[var(--ink-primary)]">{item.title}</h4>
+                      <span className="text-[var(--ink-muted)]" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="text-[0.95rem] font-medium text-[var(--accent-solar)]">{item.company}</span>
+                    </div>
+
+                    {item.bullets.length > 0 && (
+                      <ul className="mt-3 space-y-2.5 list-none pl-0">
+                        {item.bullets.map((bullet) => (
+                          <li
+                            key={bullet}
+                            className="relative pl-4 text-[0.93rem] text-[var(--ink-secondary)] leading-[1.65]"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="absolute left-0 top-[0.62rem] w-1.5 h-[1px] bg-[var(--accent-ion)]"
+                            />
+                            {bullet}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          {/* Education Ledger */}
+          <div className="mt-14">
+            <h3 className="font-telemetry text-xs tracking-[0.14em] uppercase text-[var(--accent-solar)] mb-4">
+              Education
+            </h3>
+            <div className="hairline-t">
+              {educationItems.map((item) => (
+                <article
+                  key={`${item.company}-${item.year}`}
+                  className="py-6 hairline-b grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-6 items-baseline"
+                >
+                  <div className="md:col-span-4">
+                    <p className="font-telemetry text-[0.78rem] text-[var(--ink-muted)]">{item.year}</p>
+                  </div>
+                  <div className="md:col-span-8">
+                    <h4 className="font-editorial text-xl text-[var(--ink-primary)]">{item.title}</h4>
+                    <p className="mt-1 text-[0.92rem] text-[var(--ink-secondary)]">
+                      {item.company}
+                      {item.bullets[0] ? ` · ${item.bullets[0]}` : ''}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
         </div>
-      </Container>
+      </div>
     </section>
   );
 }

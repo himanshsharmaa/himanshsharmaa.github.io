@@ -1,121 +1,262 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import type { MouseEvent } from 'react';
-import { FiMenu, FiX } from 'react-icons/fi';
-import { navLinks } from '../data/profile';
-import Container from './Container';
+import { useCallback, useEffect, useRef } from 'react';
+import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { HEADER_NAV_STAGES, useOrbitalStage } from '../context/OrbitalStageContext';
 
-interface NavbarProps {
-  activeSection: string;
-  mobileMenuOpen: boolean;
-  onToggleMobileMenu: () => void;
-  onNavigate: (event: MouseEvent<HTMLElement>, hash: string) => void;
-}
+export function Navbar() {
+  const { stages, activeStage, scrolled, menuOpen, setMenuOpen, navigateTo } = useOrbitalStage();
 
-export default function Navbar({
-  activeSection,
-  mobileMenuOpen,
-  onToggleMobileMenu,
-  onNavigate,
-}: NavbarProps) {
-  const navItems = navLinks;
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const firstLinkRef = useRef<HTMLAnchorElement | null>(null);
+  const prevMenuOpenRef = useRef<boolean>(false);
+  const restoreFocusOnCloseRef = useRef<boolean>(true);
+
+  const closeMenu = useCallback(
+    (restoreFocus: boolean) => {
+      restoreFocusOnCloseRef.current = restoreFocus;
+      setMenuOpen(false);
+    },
+    [setMenuOpen],
+  );
+
+  // Focus first drawer link on open; restore focus to trigger when closed via Escape/button
+  useEffect(() => {
+    const wasOpen = prevMenuOpenRef.current;
+    prevMenuOpenRef.current = menuOpen;
+
+    if (menuOpen && !wasOpen) {
+      requestAnimationFrame(() => {
+        firstLinkRef.current?.focus();
+      });
+    } else if (!menuOpen && wasOpen && restoreFocusOnCloseRef.current) {
+      requestAnimationFrame(() => {
+        triggerRef.current?.focus();
+      });
+    }
+  }, [menuOpen]);
+
+  // Escape key & Tab focus trap inside mobile header + drawer while open
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeMenu(true);
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        const drawer = drawerRef.current;
+        const trigger = triggerRef.current;
+        if (!drawer) return;
+
+        const drawerFocusable = Array.from(
+          drawer.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        const focusables = trigger ? [trigger, ...drawerFocusable] : drawerFocusable;
+        if (focusables.length === 0) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (e.shiftKey && (active === first || !focusables.includes(active as HTMLElement))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (active === last || !focusables.includes(active as HTMLElement))) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    const onResize = () => {
+      if (window.innerWidth >= 1024) {
+        closeMenu(false);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [menuOpen, closeMenu]);
+
+  const handleLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+    fromMobileDrawer: boolean,
+  ) => {
+    if (!href.startsWith('#')) return;
+    e.preventDefault();
+    const targetId = href.slice(1);
+    if (fromMobileDrawer) {
+      closeMenu(false);
+    }
+    navigateTo(targetId);
+
+    if (fromMobileDrawer) {
+      const targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        if (!targetEl.hasAttribute('tabindex')) {
+          targetEl.setAttribute('tabindex', '-1');
+        }
+        targetEl.focus({ preventScroll: true });
+      }
+    }
+  };
 
   return (
-    <header className="safe-header fixed left-1/2 top-4 z-50 w-[calc(100%-2rem)] max-w-7xl -translate-x-1/2 overflow-hidden rounded-2xl border border-white/10 bg-[var(--bg)]/80 shadow-[0_20px_60px_rgba(0,0,0,0.4)] backdrop-blur-2xl xl:rounded-full">
-      <Container className="flex items-center justify-between py-3">
-        <a
-          href="#intro"
-          onClick={(event) => onNavigate(event, '#intro')}
-          aria-label="Himansh Sharma — home"
-          className="group inline-flex items-center gap-3 whitespace-nowrap text-sm font-bold tracking-[0.2em] text-[var(--text-main)] sm:gap-4 font-body"
-        >
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-[var(--text-main)] shadow-[0_0_30px_rgba(145,216,242,0.15)] transition group-hover:border-[var(--glacier-cyan)]/50 group-hover:bg-white/10 font-body">
-            HS
-          </span>
-          <span className="hidden whitespace-nowrap font-body text-xs text-[var(--text-secondary)] sm:inline sm:text-sm">HIMANSH SHARMA</span>
-        </a>
+    <>
+      <header
+        className={`fixed top-0 left-0 right-0 z-[70] transition-colors duration-300 ${
+          menuOpen
+            ? 'orbital-header-opaque'
+            : scrolled
+              ? 'orbital-header-scrolled'
+              : 'bg-transparent border-b border-transparent'
+        }`}
+      >
+        <div className="orbital-frame flex items-center justify-between h-16 gap-4">
+          <a
+            href="#intro"
+            onClick={(e) => handleLinkClick(e, '#intro', false)}
+            className="inline-flex items-center gap-3 min-h-[44px] whitespace-nowrap text-[var(--ink-primary)] hover:text-[var(--accent-solar)] no-underline group shrink-0"
+          >
+            <span
+              aria-hidden="true"
+              className="w-2 h-2 rounded-full bg-[var(--accent-solar)] transition-transform duration-300 group-hover:scale-125 shrink-0"
+            />
+            <span className="font-medium tracking-[-0.01em] text-[0.95rem]">Himansh Sharma</span>
+            <span className="hidden xl:inline font-telemetry text-[0.72rem] tracking-[0.12em] uppercase text-[var(--ink-muted)]">
+              Orbital Archive
+            </span>
+          </a>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          <nav className="hidden items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1.5 backdrop-blur-xl lg:flex" aria-label="Main navigation">
-            {navItems.map((link) => {
-              const linkId = link.href.slice(1);
-              const isActive =
-                activeSection === linkId ||
-                (activeSection === 'about' && linkId === 'engineering-focus');
-
+          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-5 xl:gap-7">
+            {HEADER_NAV_STAGES.map((stage) => {
+              const isActive = activeStage === stage.stageIndex;
               return (
                 <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={(event) => onNavigate(event, link.href)}
+                  key={stage.id}
+                  href={`#${stage.id}`}
+                  onClick={(e) => handleLinkClick(e, `#${stage.id}`, false)}
                   aria-current={isActive ? 'location' : undefined}
-                  className={`relative whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${
-                    isActive ? 'text-[var(--text-main)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                  className={`relative inline-flex items-center min-h-[44px] whitespace-nowrap text-[0.875rem] tracking-[0.01em] no-underline ${
+                    isActive
+                      ? 'text-[var(--ink-primary)] font-medium'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                   }`}
                 >
-                  {isActive ? (
-                    <motion.span
-                      layoutId="nav-pill"
-                      className="absolute inset-0 rounded-full bg-white/10 ring-1 ring-white/15"
-                      transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-                    />
-                  ) : null}
-                  <span className="font-body relative z-10 whitespace-nowrap">{link.label}</span>
+                  {stage.navLabel}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 right-0 bottom-2 h-[1px] bg-[var(--accent-solar)] transition-transform duration-300 origin-left ${
+                      isActive ? 'scale-x-100' : 'scale-x-0'
+                    }`}
+                  />
+                </a>
+              );
+            })}
+
+            <a
+              href="/Resume.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 min-h-[44px] pl-3 border-l border-[var(--line-hair)] whitespace-nowrap text-[0.875rem] text-[var(--accent-solar)] hover:text-[#ebd2aa] no-underline"
+            >
+              <span>Resume</span>
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          </nav>
+
+          <button
+            ref={triggerRef}
+            type="button"
+            onClick={() => {
+              if (menuOpen) {
+                closeMenu(true);
+              } else {
+                setMenuOpen(true);
+              }
+            }}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-orbital-menu"
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="lg:hidden inline-flex items-center justify-center gap-2 min-h-[44px] min-w-[44px] px-2 text-[var(--ink-primary)] hover:text-[var(--accent-solar)]"
+          >
+            <span className="font-telemetry text-[0.72rem] tracking-[0.12em] uppercase">
+              {menuOpen ? 'Close' : 'Index'}
+            </span>
+            {menuOpen ? <X className="w-4 h-4" aria-hidden="true" /> : <Menu className="w-4 h-4" aria-hidden="true" />}
+          </button>
+        </div>
+      </header>
+
+      {menuOpen && (
+        <div
+          ref={drawerRef}
+          id="mobile-orbital-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
+          data-lenis-prevent
+          className="lg:hidden orbital-mobile-drawer"
+        >
+          <nav aria-label="Mobile stage links" className="flex flex-col">
+            {stages.map((stage, idx) => {
+              const isCurrent = activeStage === stage.stageIndex;
+              return (
+                <a
+                  key={stage.id}
+                  ref={idx === 0 ? firstLinkRef : undefined}
+                  href={`#${stage.id}`}
+                  aria-current={isCurrent ? 'location' : undefined}
+                  onClick={(e) => handleLinkClick(e, `#${stage.id}`, true)}
+                  className={`flex items-center justify-between py-3.5 border-b border-[var(--line-hair)] no-underline min-h-[48px] transition-colors ${
+                    isCurrent ? 'border-b-[var(--accent-solar)]' : ''
+                  }`}
+                >
+                  <div className="flex items-baseline gap-4">
+                    <span className="font-telemetry text-xs text-[var(--accent-solar)]">{stage.index}</span>
+                    <span
+                      className={`font-editorial text-2xl ${
+                        isCurrent ? 'text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)]'
+                      }`}
+                    >
+                      {stage.navLabel}
+                    </span>
+                    <span className="font-telemetry text-[0.68rem] tracking-[0.1em] uppercase text-[var(--ink-muted)]">
+                      {stage.hudLabel}
+                    </span>
+                  </div>
+                  <ArrowUpRight
+                    className={`w-4 h-4 ${isCurrent ? 'text-[var(--accent-solar)]' : 'text-[var(--ink-muted)]'}`}
+                    aria-hidden="true"
+                  />
                 </a>
               );
             })}
           </nav>
 
-          <button
-            type="button"
-            onClick={onToggleMobileMenu}
-            className="font-body inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-[var(--text-secondary)] transition-colors hover:border-[var(--glacier-cyan)]/50 hover:bg-white/10 hover:text-[var(--text-main)] lg:hidden"
-            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-controls="mobile-navigation"
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? <FiX className="h-5 w-5" aria-hidden="true" /> : <FiMenu className="h-5 w-5" aria-hidden="true" />}
-          </button>
+          <div className="pt-6 border-t border-[var(--line-hair)] flex flex-col gap-3">
+            <a
+              href="/Resume.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cta-primary w-full justify-between"
+            >
+              <span>Download Resume (PDF)</span>
+              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+            </a>
+          </div>
         </div>
-      </Container>
-
-      <AnimatePresence initial={false}>
-        {mobileMenuOpen ? (
-          <motion.nav
-            id="mobile-navigation"
-            aria-label="Mobile navigation"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.28, ease: 'easeOut' }}
-            className="overflow-hidden rounded-b-2xl border-t border-white/10 bg-[var(--bg)]/95 backdrop-blur-2xl lg:hidden"
-          >
-            <Container className="py-4">
-              <div className="glass-panel grid gap-2 rounded-3xl p-3">
-                {navItems.map((link) => {
-                  const linkId = link.href.slice(1);
-                  const isActive =
-                    activeSection === linkId ||
-                    (activeSection === 'about' && linkId === 'engineering-focus');
-
-                  return (
-                    <a
-                      key={link.href}
-                      href={link.href}
-                      onClick={(event) => onNavigate(event, link.href)}
-                      aria-current={isActive ? 'location' : undefined}
-                      className={`font-body whitespace-nowrap rounded-2xl px-4 py-3 text-sm font-medium transition ${
-                        isActive ? 'bg-white/10 text-[var(--text-main)] ring-1 ring-white/15' : 'text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-main)]'
-                      }`}
-                    >
-                      {link.label}
-                    </a>
-                  );
-                })}
-              </div>
-            </Container>
-          </motion.nav>
-        ) : null}
-      </AnimatePresence>
-    </header>
+      )}
+    </>
   );
 }

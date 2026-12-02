@@ -1,236 +1,277 @@
-import { motion } from 'framer-motion';
-import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { FiCheckCircle, FiCopy, FiMail, FiMessageCircle, FiSend, FiZap, FiPhone, FiGithub, FiLinkedin } from 'react-icons/fi';
-import SectionHeading from '../components/SectionHeading';
-import Container from '../components/Container';
+import { useState } from 'react';
+import { ArrowUpRight, Check, Copy, Mail, Phone, Send } from 'lucide-react';
 import { contactLinks } from '../data/profile';
+import { StageEyebrow } from '../components/StageEyebrow';
 
-const initialForm = {
-  name: '',
-  email: '',
-  message: '',
-};
+type SubmissionState = 'idle' | 'submitting' | 'success' | 'error';
 
-export default function ContactSection() {
-  const [formState, setFormState] = useState(initialForm);
-  const [status, setStatus] = useState('idle');
-  const [feedback, setFeedback] = useState('');
-  const [copied, setCopied] = useState(false);
-  const [copyFeedback, setCopyFeedback] = useState('');
+export function ContactSection() {
+  const [status, setStatus] = useState<SubmissionState>('idle');
+  const [errorMessage, setErrorMessage] = useState<string>('');
+  const [copiedField, setCopiedField] = useState<'email' | 'phone' | null>(null);
 
-  const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = event.target;
-    setFormState((current) => ({ ...current, [name]: value }));
+  const handleCopy = async (field: 'email' | 'phone', value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      window.setTimeout(() => setCopiedField(null), 2200);
+    } catch {
+      // Clipboard blocked in restricted contexts; native mailto/tel links remain active
+    }
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setStatus('sending');
-    setFeedback('');
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = new FormData(form);
+
+    const name = String(data.get('name') ?? '').trim();
+    const email = String(data.get('email') ?? '').trim();
+    const message = String(data.get('message') ?? '').trim();
+
+    if (!name || !email || !message) {
+      setStatus('error');
+      setErrorMessage('Please complete your name, email, and project or role message.');
+      return;
+    }
+
+    setStatus('submitting');
+    setErrorMessage('');
 
     try {
       const response = await fetch('https://formspree.io/f/xwpbardz', {
         method: 'POST',
-        headers: { Accept: 'application/json' },
-        body: new FormData(event.currentTarget),
+        body: data,
+        headers: {
+          Accept: 'application/json',
+        },
       });
 
-      if (!response.ok) throw new Error('Request failed');
-
-      setFormState(initialForm);
-      setStatus('success');
-      setFeedback('Thank you! Your message has been sent.');
+      if (response.ok) {
+        setStatus('success');
+        form.reset();
+      } else {
+        setStatus('error');
+        setErrorMessage('Delivery failed. Please email himanshsharma046@gmail.com directly.');
+      }
     } catch {
       setStatus('error');
-      setFeedback('There was an error sending your message. Please try again.');
-    }
-  };
-
-  const copyEmail = async () => {
-    setCopyFeedback('');
-
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
-      await navigator.clipboard.writeText(contactLinks.email);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-      setCopyFeedback('Could not access the clipboard. Select the email address and copy it manually.');
+      setErrorMessage('Network unreachable. Use direct email or WhatsApp alongside this form.');
     }
   };
 
   return (
-    <section id="contact" aria-labelledby="contact-heading" className="w-full bg-transparent py-24 pb-32">
-      <Container>
-        <SectionHeading
-          id="contact-heading"
-          title="Let's build something real."
-          description="Open to relocation (Bengaluru, Pune, Mumbai, Chandigarh, Delhi NCR) & Remote."
-        />
-
-        <div className="mt-12 grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-2">
-          
-          {/* Left Card: Direct Contact */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-15% 0px -15% 0px' }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-            className="glass-panel flex h-full w-full flex-col rounded-2xl p-6 text-left md:p-8"
-          >
-            <div className="flex items-center justify-start gap-4 mb-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-glacier-cyan/10 text-glacier-cyan ring-1 ring-glacier-cyan/20">
-                <FiMessageCircle className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-secondary">Direct contact</p>
-                <h3 className="mt-1 font-display text-2xl font-medium tracking-tight text-main">WhatsApp, LinkedIn, or email</h3>
-              </div>
-            </div>
-
-            <p className="mb-8 font-body text-sm leading-relaxed text-silver">
-              Open to relocation across Bengaluru, Pune, Mumbai, Chandigarh, Delhi NCR & Remote. Use any of the contact links below to get in touch.
+    <section
+      id="contact"
+      aria-labelledby="contact-heading"
+      className="relative z-10 py-28 sm:py-36"
+    >
+      <div className="orbital-frame">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+          {/* Left availability & direct communication links */}
+          <div className="lg:col-span-6" data-reveal>
+            <StageEyebrow stageId="contact" className="mb-4" />
+            <h2
+              id="contact-heading"
+              className="font-editorial text-[length:var(--text-h2)] leading-[1.06] text-[var(--ink-primary)]"
+            >
+              Let&apos;s build intelligent{' '}
+              <em className="font-editorial-italic text-[var(--accent-solar)]">production systems</em>.
+            </h2>
+            <p className="mt-5 text-[length:var(--text-body)] text-[var(--ink-secondary)] leading-[1.68] max-w-[48ch]">
+              Open to AI/ML Engineering roles, applied computer vision or RAG product collaborations, and full-stack
+              system architecture inquiries.
             </p>
 
-            <div className="mt-auto space-y-3 flex-grow">
-              <a
-                href={contactLinks.whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass-row flex w-full items-center justify-between gap-3 rounded-xl p-4"
-              >
-                <span className="font-body flex items-center gap-3 text-sm font-medium text-main"><FiZap className="h-4 w-4" aria-hidden="true" /> WhatsApp Me</span>
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-secondary">Direct</span>
-              </a>
-
-              <a
-                href={contactLinks.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass-row flex w-full items-center justify-between gap-3 rounded-xl p-4"
-              >
-                <span className="font-body flex items-center gap-3 text-sm font-medium text-main"><FiLinkedin className="h-4 w-4" aria-hidden="true" /> LinkedIn Profile</span>
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-secondary">Network</span>
-              </a>
-
-              <a
-                href={contactLinks.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass-row flex w-full items-center justify-between gap-3 rounded-xl p-4"
-              >
-                <span className="font-body flex items-center gap-3 text-sm font-medium text-main"><FiGithub className="h-4 w-4" aria-hidden="true" /> GitHub Profile</span>
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-secondary">Code</span>
-              </a>
-
-              <button
-                type="button"
-                aria-label={copyFeedback && !copied ? 'Copy failed. Select the email address to copy it manually.' : copied ? 'Email copied to clipboard' : `Copy ${contactLinks.email}`}
-                onClick={copyEmail}
-                className="glass-row flex w-full items-center justify-between gap-3 rounded-xl p-4"
-              >
-                <span className="flex min-w-0 items-center gap-3 break-all font-body text-xs font-medium text-main sm:text-sm">
-                  <FiMail className="h-4 w-4" aria-hidden="true" /> {contactLinks.email}
-                </span>
-                <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-secondary">
-                  {copied ? 'Copied!' : copyFeedback ? 'Try again' : 'Copy'}
-                </span>
-              </button>
-              <span className="sr-only" aria-live="polite">{copyFeedback}</span>
-
-              <a
-                href={`tel:${contactLinks.phone.replace(/\s+/g, '')}`}
-                className="glass-row flex w-full items-center justify-between gap-3 rounded-xl p-4"
-              >
-                <span className="font-body flex items-center gap-3 text-sm font-medium text-main"><FiPhone className="h-4 w-4" aria-hidden="true" /> {contactLinks.phone}</span>
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-secondary">Phone</span>
-              </a>
-            </div>
-          </motion.div>
-
-          {/* Right Card: Contact Form */}
-          <motion.form
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-15% 0px -15% 0px' }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-            onSubmit={handleSubmit}
-            className="glass-panel flex h-full w-full flex-col rounded-2xl p-6 text-left md:p-8"
-          >
-            <input type="hidden" name="_subject" value="New message from Himansh Sharma portfolio" />
-
-            <div className="flex items-center justify-start gap-4 mb-8">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-glacier-cyan/10 text-glacier-cyan ring-1 ring-glacier-cyan/20">
-                <FiSend className="h-5 w-5" aria-hidden="true" />
+            {/* Direct Channels Ledger */}
+            <div className="mt-10 hairline-t">
+              <div className="py-4 hairline-b flex items-center justify-between gap-2 min-w-0">
+                <a
+                  href={`mailto:${contactLinks.email}`}
+                  className="inline-flex items-center gap-2.5 min-h-[44px] min-w-0 text-[0.84rem] sm:text-[0.95rem] text-[var(--ink-primary)] hover:text-[var(--accent-solar)] no-underline"
+                >
+                  <Mail className="w-4 h-4 text-[var(--accent-solar)] shrink-0" aria-hidden="true" />
+                  <span className="truncate">{contactLinks.email}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('email', contactLinks.email)}
+                  aria-label="Copy email address"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 font-telemetry text-xs text-[var(--ink-muted)] hover:text-[var(--accent-solar)] cursor-pointer shrink-0"
+                >
+                  {copiedField === 'email' ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[var(--accent-ion)]" aria-hidden="true" />
+                      <span className="text-[var(--accent-ion)]">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
               </div>
-              <div>
-                <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-secondary">Contact form</p>
-                <h3 className="mt-1 font-display text-2xl font-medium tracking-tight text-main">Send project details</h3>
+
+              <div className="py-4 hairline-b flex items-center justify-between gap-4">
+                <a
+                  href={`tel:${contactLinks.phone.replace(/\s+/g, '')}`}
+                  className="inline-flex items-center gap-3 min-h-[44px] text-[var(--ink-primary)] hover:text-[var(--accent-solar)] no-underline"
+                >
+                  <Phone className="w-4 h-4 text-[var(--accent-solar)] shrink-0" aria-hidden="true" />
+                  <span className="font-telemetry text-sm">{contactLinks.phone}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('phone', contactLinks.phone)}
+                  aria-label="Copy phone number"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 font-telemetry text-xs text-[var(--ink-muted)] hover:text-[var(--accent-solar)] cursor-pointer shrink-0"
+                >
+                  {copiedField === 'phone' ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[var(--accent-ion)]" aria-hidden="true" />
+                      <span className="text-[var(--accent-ion)]">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="py-5 flex flex-wrap items-center gap-x-7 gap-y-2">
+                <a
+                  href={contactLinks.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] text-sm text-[var(--ink-secondary)] hover:text-[var(--accent-solar)] no-underline"
+                >
+                  <span>WhatsApp</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+                <a
+                  href={contactLinks.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] text-sm text-[var(--ink-secondary)] hover:text-[var(--accent-solar)] no-underline"
+                >
+                  <span>LinkedIn</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+                <a
+                  href={contactLinks.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] text-sm text-[var(--ink-secondary)] hover:text-[var(--accent-solar)] no-underline"
+                >
+                  <span>GitHub</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+                <a
+                  href="/Resume.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] text-sm text-[var(--accent-solar)] hover:text-[#ebd2aa] no-underline"
+                >
+                  <span>Resume PDF</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
               </div>
             </div>
+          </div>
 
-            <div className="grid gap-5 sm:grid-cols-2 w-full">
-              <label className="flex flex-col space-y-2 w-full">
-                <span className="font-body text-xs font-medium uppercase tracking-wider text-secondary">Name</span>
-                <input
-                  type="text"
-                  name="name"
-                  autoComplete="name"
-                  value={formState.name}
-                  onChange={handleChange}
-                  required
-                  placeholder="Full name…"
-                  className="w-full box-border rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 font-body text-sm text-main placeholder:text-secondary transition-colors focus-visible:border-glacier-cyan/50 focus-visible:bg-white/10"
-                />
-              </label>
-
-              <label className="flex flex-col space-y-2 w-full">
-                <span className="font-body text-xs font-medium uppercase tracking-wider text-secondary">Email</span>
-                <input
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  spellCheck={false}
-                  value={formState.email}
-                  onChange={handleChange}
-                  required
-                  placeholder="you@example.com…"
-                  className="w-full box-border rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 font-body text-sm text-main placeholder:text-secondary transition-colors focus-visible:border-glacier-cyan/50 focus-visible:bg-white/10"
-                />
-              </label>
-            </div>
-
-            <label className="flex flex-col space-y-2 w-full mt-5 flex-grow">
-              <span className="font-body text-xs font-medium uppercase tracking-wider text-secondary">Message</span>
-              <textarea
-                name="message"
-                value={formState.message}
-                onChange={handleChange}
-                required
-                rows={5}
-                placeholder="Project, timeline, or idea…"
-                className="h-full min-h-[140px] w-full box-border resize-none rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 font-body text-sm text-main placeholder:text-secondary transition-colors focus-visible:border-glacier-cyan/50 focus-visible:bg-white/10"
-              />
-            </label>
-
-            <button
-              type="submit"
-              disabled={status === 'sending'}
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-glacier-cyan/30 bg-glacier-cyan/10 px-5 py-4 font-body text-sm font-semibold text-main backdrop-blur-md transition-colors hover:border-glacier-cyan/50 hover:bg-glacier-cyan/20 disabled:cursor-not-allowed disabled:opacity-70"
+          {/* Right Message Dispatch Form — dark frosted scrim protects readability above horizon */}
+          <div className="lg:col-span-6" data-reveal>
+            <form
+              action="https://formspree.io/f/xwpbardz"
+              method="POST"
+              onSubmit={handleSubmit}
+              noValidate
+              className="contact-form-scrim p-6 sm:p-8 space-y-6 rounded-sm"
             >
-              {status === 'sending' ? 'Sending…' : 'Send Message'}
-            </button>
+              <input type="hidden" name="_subject" value="Portfolio Inquiry — Himansh Sharma" />
 
-            {feedback && (
-              <p role="status" aria-live="polite" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 font-body text-sm text-silver">
-                {status === 'success' && <FiCheckCircle className="h-4 w-4 text-glacier-cyan" aria-hidden="true" />}
-                {feedback}
-              </p>
-            )}
-          </motion.form>
+              <div>
+                <label
+                  htmlFor="contact-name"
+                  className="block font-telemetry text-[0.72rem] tracking-[0.12em] uppercase text-[var(--ink-muted)] mb-2"
+                >
+                  Your Name
+                </label>
+                <input
+                  id="contact-name"
+                  name="name"
+                  type="text"
+                  required
+                  autoComplete="name"
+                  placeholder="Recruiter or Collaborator Name"
+                  className="w-full min-h-[44px] bg-transparent border-b border-[var(--line-strong)] px-1 py-2.5 text-base sm:text-[0.95rem] text-[var(--ink-primary)] placeholder:text-[#8D9FB0]/60 focus:border-[var(--accent-solar)] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="contact-email"
+                  className="block font-telemetry text-[0.72rem] tracking-[0.12em] uppercase text-[var(--ink-muted)] mb-2"
+                >
+                  Email Address
+                </label>
+                <input
+                  id="contact-email"
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="name@company.com"
+                  className="w-full min-h-[44px] bg-transparent border-b border-[var(--line-strong)] px-1 py-2.5 text-base sm:text-[0.95rem] text-[var(--ink-primary)] placeholder:text-[#8D9FB0]/60 focus:border-[var(--accent-solar)] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="contact-message"
+                  className="block font-telemetry text-[0.72rem] tracking-[0.12em] uppercase text-[var(--ink-muted)] mb-2"
+                >
+                  Project or Opportunity Details
+                </label>
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  rows={4}
+                  required
+                  placeholder="Share role scope, AI pipeline goals, or engineering inquiry..."
+                  className="w-full bg-transparent border-b border-[var(--line-strong)] px-1 py-2.5 text-base sm:text-[0.95rem] text-[var(--ink-primary)] placeholder:text-[#8D9FB0]/60 focus:border-[var(--accent-solar)] focus:outline-none resize-y"
+                />
+              </div>
+
+              {status === 'error' && (
+                <p role="alert" className="text-sm text-[#F3B09D]">
+                  {errorMessage}
+                </p>
+              )}
+
+              {status === 'success' && (
+                <p role="status" className="text-sm text-[var(--accent-ion)]">
+                  Message transmitted. Thank you — I will respond shortly.
+                </p>
+              )}
+
+              <div className="pt-1">
+                <button
+                  type="submit"
+                  disabled={status === 'submitting'}
+                  className="cta-primary w-full sm:w-auto disabled:opacity-60"
+                >
+                  <span>{status === 'submitting' ? 'Transmitting...' : 'Send Inquiry'}</span>
+                  <Send className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
-        </Container>
+      </div>
     </section>
   );
 }

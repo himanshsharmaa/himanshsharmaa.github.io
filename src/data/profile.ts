@@ -1,3 +1,5 @@
+import { HEADER_NAV_STAGES } from '../context/OrbitalStageContext';
+
 export const socialLinks = [
   {
     label: 'LinkedIn',
@@ -25,12 +27,8 @@ export const contactLinks = {
   phone: '+91 7678609018',
 };
 
-export const navLinks = [
-  { label: 'About', href: '#about' },
-  { label: 'Focus', href: '#engineering-focus' },
-  { label: 'Projects', href: '#projects' },
-  { label: 'Experience', href: '#experience' },
-  { label: 'Skills', href: '#skills' },
-  { label: 'Recognition', href: '#recognition' },
-  { label: 'Contact', href: '#contact' },
-];
+export const navLinks = HEADER_NAV_STAGES.map((stage) => ({
+  label: stage.navLabel,
+  href: `#${stage.id}`,
+  stageIndex: stage.stageIndex,
+}));
