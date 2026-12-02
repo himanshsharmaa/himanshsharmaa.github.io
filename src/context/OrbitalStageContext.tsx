@@ -83,7 +83,7 @@ export const ORBITAL_STAGES: readonly OrbitalStageMeta[] = [
     stageIndex: 5,
     index: '06',
     id: 'recognition',
-    hudLabel: 'Honors',
+    hudLabel: 'Recognition',
     navLabel: 'Recognition',
     eyebrow: 'Stage 06 · Recognition & Credentials',
     showInNav: true,

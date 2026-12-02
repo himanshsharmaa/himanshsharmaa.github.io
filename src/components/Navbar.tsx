@@ -26,11 +26,11 @@ export function Navbar() {
 
     if (menuOpen && !wasOpen) {
       requestAnimationFrame(() => {
-        firstLinkRef.current?.focus();
+        firstLinkRef.current?.focus({ preventScroll: true });
       });
     } else if (!menuOpen && wasOpen && restoreFocusOnCloseRef.current) {
       requestAnimationFrame(() => {
-        triggerRef.current?.focus();
+        triggerRef.current?.focus({ preventScroll: true });
       });
     }
   }, [menuOpen]);
@@ -116,7 +116,7 @@ export function Navbar() {
       <header
         className={`fixed top-0 left-0 right-0 z-[70] transition-colors duration-300 ${
           menuOpen
-            ? 'orbital-header-opaque'
+            ? 'orbital-header-menu-open'
             : scrolled
               ? 'orbital-header-scrolled'
               : 'bg-transparent border-b border-transparent'
@@ -206,7 +206,7 @@ export function Navbar() {
           aria-modal="true"
           aria-label="Mobile Navigation"
           data-lenis-prevent
-          className="lg:hidden orbital-mobile-drawer"
+          className="lg:hidden fixed inset-x-0 top-16 bottom-0 z-[65] mobile-orbital-drawer px-6 py-7 overflow-y-auto overscroll-contain flex flex-col justify-between"
         >
           <nav aria-label="Mobile stage links" className="flex flex-col">
             {stages.map((stage, idx) => {
