@@ -6,10 +6,10 @@ export function OrbitalRail() {
   return (
     <aside
       aria-label="Orbital stage progress"
-      className="hidden 2xl:flex fixed right-5 top-1/2 -translate-y-1/2 z-40 flex-col items-end gap-3 select-none"
+      className="hidden xl:flex fixed right-4 2xl:right-6 top-1/2 -translate-y-1/2 z-40 flex-col items-end gap-3 select-none"
     >
       <div
-        className="font-telemetry text-[0.68rem] tracking-[0.14em] uppercase text-[var(--ink-muted)] flex items-center gap-1"
+        className="font-telemetry text-[0.75rem] tracking-[0.14em] uppercase text-[var(--ink-muted)] flex items-center gap-1"
         data-testid="hud-stage-counter"
       >
         <span className="text-[var(--accent-solar)]">{activeStageMeta.index}</span>
@@ -30,7 +30,7 @@ export function OrbitalRail() {
               className="group relative flex items-center justify-end py-1.5 pl-4 min-h-[28px] cursor-pointer"
             >
               <span
-                className={`pointer-events-none mr-3 font-telemetry text-[0.65rem] tracking-[0.1em] uppercase transition-opacity duration-200 ${
+                className={`pointer-events-none mr-3 font-telemetry text-[0.75rem] tracking-[0.1em] uppercase transition-opacity duration-200 ${
                   active
                     ? 'opacity-95 text-[var(--accent-solar)]'
                     : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 text-[var(--ink-muted)]'

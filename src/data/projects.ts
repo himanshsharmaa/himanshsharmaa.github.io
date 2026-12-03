@@ -8,6 +8,8 @@ export interface ProjectEntry {
   year: string;
   title: string;
   subtitle: string;
+  problem: string;
+  solution: string;
   description: string;
   impact: string;
   stack: string[];
@@ -33,6 +35,10 @@ export const projects: ProjectEntry[] = [
     year: '2026',
     title: 'Aura',
     subtitle: 'Voice-Based Multimodal AI Companion',
+    problem:
+      'Sequential speech-to-text, LLM reasoning, and speech synthesis add turn-taking lag while discarding visual affect cues.',
+    solution:
+      'Coordinated Whisper STT and Edge-TTS with parallel OpenCV and DeepFace emotion inference feeding context-aware Llama 2 prompts.',
     description:
       'Built a low-latency multimodal AI assistant integrating Whisper STT, Llama 2, and Edge-TTS alongside parallel OpenCV/DeepFace facial-emotion recognition for context-aware responses with sub-200ms latency.',
     impact: 'Sub-200ms Latency',
@@ -54,6 +60,10 @@ export const projects: ProjectEntry[] = [
     year: '2026',
     title: 'Ghost Data Deletion Audit Agent',
     subtitle: 'Autonomous Compliance Verification Agent',
+    problem:
+      'Manual erasure checks across related SQL tables and log exports risk missed foreign-key residue and compliance blind spots.',
+    solution:
+      'Automated relational SQLite dependency traversal paired with Pandas log scanning to emit deterministic audit verification reports.',
     description:
       "Developed an autonomous data deletion compliance agent to trace and validate record removal across multi-table SQL schemas and system logs, generating automated audit verification reports. Benchmarked against multi-stage compliance test suites during Orchestrate'26 (24-hour national AI hackathon).",
     impact: "Orchestrate'26 National Competitor",
@@ -75,6 +85,10 @@ export const projects: ProjectEntry[] = [
     year: '2025',
     title: 'SentimentAI',
     subtitle: 'Full-Stack NLP Analytics Platform',
+    problem:
+      'Rule-only lexicons miss contextual phrasing while standalone notebooks lack persistent API inference and trend history.',
+    solution:
+      'Paired DistilBERT contextual classification with VADER lexicon scoring behind async FastAPI routes and SQLite persistence.',
     description:
       'Engineered an end-to-end sentiment analysis web application combining transformer-based DistilBERT and VADER NLP pipelines with FastAPI REST endpoints and SQLite persistence for real-time text scoring.',
     impact: 'Real-Time Dual NLP Pipeline',
@@ -96,6 +110,10 @@ export const projects: ProjectEntry[] = [
     year: '2025',
     title: 'Examify',
     subtitle: 'Full-Stack Online Examination Portal',
+    problem:
+      'Manual test coordination and physical grading delay results while complicating role isolation across admins, proctors, and students.',
+    solution:
+      'Engineered a PHP and MySQL examination portal with role-based access control, timed exam state, and automated score computation.',
     description:
       'Engineered a scalable examination platform with secure role-based access control (RBAC) and automated evaluation pipelines, increasing administrative result-processing efficiency by 70%.',
     impact: '+70% Admin Efficiency',

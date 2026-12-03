@@ -10,7 +10,7 @@ export function ProjectVisualPlate({ project }: ProjectVisualPlateProps) {
       <figure className="relative w-full aspect-[16/9] bg-[#13262F] border border-[var(--line-hair)] overflow-hidden group">
         <img
           src={project.imageSrc}
-          alt={`${project.title} — ${project.subtitle} interface screen capture`}
+          alt={`${project.title}: ${project.subtitle} interface screen capture`}
           className="w-full h-full object-contain object-center transition-transform duration-500 ease-out group-hover:scale-[1.015]"
           loading="lazy"
         />
@@ -18,7 +18,7 @@ export function ProjectVisualPlate({ project }: ProjectVisualPlateProps) {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#05070B]/90 via-[#05070B]/45 to-transparent"
         />
-        <figcaption className="absolute bottom-2.5 left-4 right-4 flex items-center justify-between font-telemetry text-[0.72rem] tracking-[0.1em] uppercase text-[var(--ink-secondary)]">
+        <figcaption className="absolute bottom-2.5 left-4 right-4 flex items-center justify-between font-telemetry text-[0.75rem] tracking-[0.1em] uppercase text-[var(--ink-secondary)]">
           <span>Verified Production Capture</span>
           <span className="text-[var(--accent-solar)]">{project.code}</span>
         </figcaption>
@@ -157,7 +157,7 @@ export function ProjectVisualPlate({ project }: ProjectVisualPlateProps) {
         )}
       </svg>
 
-      <div className="pt-3 border-t border-[var(--line-hair)] flex items-center justify-between font-telemetry text-[0.72rem] tracking-[0.1em] uppercase text-[var(--ink-muted)]">
+      <div className="pt-3 border-t border-[var(--line-hair)] flex items-center justify-between font-telemetry text-[0.75rem] tracking-[0.1em] uppercase text-[var(--ink-muted)]">
         <span>System Architecture Schematic</span>
         <span className="text-[var(--accent-solar)]">{project.code}</span>
       </div>

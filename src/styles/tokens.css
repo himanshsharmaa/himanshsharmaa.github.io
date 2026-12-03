@@ -67,27 +67,31 @@
 }
 
 :root {
-  /* Core Orbital Void Palette */
+  /* Core Orbital Void & Stratified Space Palette */
   --bg-void: #05070b;
-  --bg-abyss: #080d15;
-  --bg-surface: rgba(10, 16, 26, 0.72);
-  --bg-surface-hover: rgba(16, 24, 38, 0.86);
+  --bg-abyss: #07111e;
+  --bg-navy: #0a1929;
+  --bg-raised: #101c2a;
+  --bg-surface: rgba(10, 18, 29, 0.62);
+  --bg-surface-hover: rgba(16, 28, 42, 0.76);
+  --bg-surface-dense: rgba(10, 18, 29, 0.78);
 
   /* High-Contrast Ink Hierarchy (>= 4.5:1 on #05070B) */
-  --ink-primary: #f3f6fa;
-  --ink-secondary: #b2c0ce;
-  --ink-muted: #8d9fb0;
+  --ink-primary: #f1f5f8;
+  --ink-secondary: #a9b8c7;
+  --ink-muted: #8b9db0;
 
-  /* Spectral Accents (restrained <= 5% surface area) */
-  --accent-solar: #d4af7a;
-  --accent-solar-soft: rgba(212, 175, 122, 0.16);
-  --accent-ion: #84ceee;
-  --accent-ion-soft: rgba(132, 206, 238, 0.14);
+  /* Spectral Accents (restrained champagne solar + glacier cyan + atmospheric silver) */
+  --accent-solar: #c6a77b;
+  --accent-solar-soft: rgba(198, 167, 123, 0.16);
+  --accent-ion: #91d8f2;
+  --accent-ion-soft: rgba(145, 216, 242, 0.14);
+  --accent-silver: #c6d4e1;
 
-  /* Hairline Architectural Rules */
-  --line-hair: rgba(218, 229, 240, 0.14);
-  --line-strong: rgba(218, 229, 240, 0.28);
-  --line-solar: rgba(212, 175, 122, 0.48);
+  /* Hairline Architectural & Tonal Surface Borders */
+  --line-hair: rgba(190, 215, 235, 0.12);
+  --line-strong: rgba(190, 215, 235, 0.28);
+  --line-solar: rgba(198, 167, 123, 0.46);
 
   /* Typography */
   --font-display: 'Zodiak', Georgia, 'Times New Roman', serif;
@@ -110,7 +114,13 @@
   --dur-panel: 440ms;
 
   /* Layout Metrics */
-  --container-max: 76rem;
+  --container-max: 74rem;
   --gutter-x: clamp(1.25rem, 4vw, 3rem);
   --nav-height: 4rem;
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --container-max: min(74rem, calc(100vw - 11rem));
+  }
 }

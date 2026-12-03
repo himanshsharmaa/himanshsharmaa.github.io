@@ -2,10 +2,10 @@ import { ArrowUp } from 'lucide-react';
 import { useOrbitalStage } from '../context/OrbitalStageContext';
 
 export function FooterSection() {
-  const { reducedMotion, activeStageMeta, returnToTop } = useOrbitalStage();
+  const { reducedMotion, toggleReducedMotion, activeStageMeta, returnToTop } = useOrbitalStage();
 
   return (
-    <footer className="relative z-10 hairline-t bg-[#05070B]/90">
+    <footer className="relative z-10 hairline-t orbital-footer-surface">
       <div className="orbital-frame py-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[0.82rem] text-[var(--ink-muted)]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="text-[var(--ink-primary)] font-medium">Himansh Sharma</span>
@@ -15,10 +15,17 @@ export function FooterSection() {
           <span className="font-telemetry text-xs">© 2026</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <span className="font-telemetry text-[0.7rem] tracking-[0.1em] uppercase" data-testid="footer-stage-status">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <button
+            type="button"
+            onClick={toggleReducedMotion}
+            aria-pressed={!reducedMotion}
+            title="Toggle orbital motion and smooth-wheel trajectory"
+            data-testid="footer-stage-status"
+            className="inline-flex items-center min-h-[44px] font-telemetry text-[0.75rem] tracking-[0.1em] uppercase text-[var(--ink-secondary)] hover:text-[var(--accent-solar)] cursor-pointer"
+          >
             Stage {activeStageMeta.index} / 07 · {reducedMotion ? 'Motion: Reduced' : 'Trajectory: Active'}
-          </span>
+          </button>
 
           <button
             type="button"

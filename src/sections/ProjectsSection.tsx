@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import gsap from 'gsap';
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { projectFilters, projects, type ProjectCategory } from '../data/projects';
 import { ProjectVisualPlate } from '../components/ProjectVisualPlate';
@@ -6,9 +7,31 @@ import { StageEyebrow } from '../components/StageEyebrow';
 import { useOrbitalStage } from '../context/OrbitalStageContext';
 
 export function ProjectsSection() {
-  const { activeProjectId, setActiveProjectId } = useOrbitalStage();
+  const { activeProjectId, setActiveProjectId, reducedMotion } = useOrbitalStage();
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('all');
   const [expandedSpec, setExpandedSpec] = useState<boolean>(false);
+  const detailStageRef = useRef<HTMLDivElement | null>(null);
+  const hasMountedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+    const el = detailStageRef.current;
+    if (!el || reducedMotion) return;
+    gsap.fromTo(
+      el,
+      { opacity: 0.12, y: 12 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.42,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+      },
+    );
+  }, [activeProjectId, reducedMotion]);
 
   const visibleProjects = useMemo(() => {
     if (activeCategory === 'all') return projects;
@@ -110,6 +133,7 @@ export function ProjectsSection() {
           </svg>
 
           <div
+            data-reveal-group
             className="relative lg:-mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 items-stretch"
             onKeyDown={(e) => {
               if (e.key === 'ArrowRight') {
@@ -127,6 +151,7 @@ export function ProjectsSection() {
                 <button
                   key={project.id}
                   type="button"
+                  data-reveal-item
                   onClick={() => {
                     setActiveProjectId(project.id);
                     setExpandedSpec(false);
@@ -141,7 +166,7 @@ export function ProjectsSection() {
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between font-telemetry text-[0.7rem] tracking-[0.12em] uppercase">
+                    <div className="flex items-center justify-between font-telemetry text-[0.75rem] tracking-[0.12em] uppercase">
                       <span className="inline-flex items-center gap-2">
                         <span
                           aria-hidden="true"
@@ -170,11 +195,14 @@ export function ProjectsSection() {
 
         {/* Active Archival Display Stage */}
         <div
+          ref={detailStageRef}
           key={activeProject.id}
           className="pt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
         >
           <div className="lg:col-span-7">
-            <ProjectVisualPlate project={activeProject} />
+            <div data-parallax>
+              <ProjectVisualPlate project={activeProject} />
+            </div>
 
             {/* Trajectory controls & position status */}
             <div className="mt-4 flex items-center justify-between">
@@ -203,7 +231,7 @@ export function ProjectsSection() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 flex flex-col justify-between">
+          <div className="lg:col-span-5 orbital-plate rounded-sm p-6 sm:p-7 flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-3 font-telemetry text-xs tracking-[0.12em] uppercase text-[var(--accent-solar)]">
                 <span>{activeProject.code}</span>
@@ -216,12 +244,27 @@ export function ProjectsSection() {
               </h3>
               <p className="mt-1.5 text-[0.95rem] text-[var(--ink-muted)]">{activeProject.subtitle}</p>
 
-              <p className="mt-5 text-[length:var(--text-body)] text-[var(--ink-secondary)] leading-[1.68]">
+              <p className="mt-4 text-[0.95rem] text-[var(--ink-secondary)] leading-[1.65]">
                 {activeProject.description}
               </p>
 
-              <div className="mt-6 pt-5 hairline-t flex items-baseline justify-between gap-4">
-                <span className="font-telemetry text-[0.72rem] tracking-[0.12em] uppercase text-[var(--ink-muted)]">
+              <dl className="mt-5 pt-4 hairline-t space-y-3.5 text-[0.9rem]">
+                <div>
+                  <dt className="font-telemetry text-[0.75rem] tracking-[0.12em] uppercase text-[var(--accent-ion)]">
+                    Problem
+                  </dt>
+                  <dd className="mt-1 text-[var(--ink-secondary)] leading-[1.55]">{activeProject.problem}</dd>
+                </div>
+                <div className="pt-3 hairline-t">
+                  <dt className="font-telemetry text-[0.75rem] tracking-[0.12em] uppercase text-[var(--accent-solar)]">
+                    Solution
+                  </dt>
+                  <dd className="mt-1 text-[var(--ink-secondary)] leading-[1.55]">{activeProject.solution}</dd>
+                </div>
+              </dl>
+
+              <div className="mt-5 pt-4 hairline-t flex items-baseline justify-between gap-4">
+                <span className="font-telemetry text-[0.75rem] tracking-[0.12em] uppercase text-[var(--ink-muted)]">
                   Verified Outcome
                 </span>
                 <span className="text-sm font-medium text-[var(--accent-solar)] text-right">
@@ -230,23 +273,23 @@ export function ProjectsSection() {
               </div>
 
               <div className="mt-4 pt-4 hairline-t">
-                <span className="block font-telemetry text-[0.72rem] tracking-[0.12em] uppercase text-[var(--ink-muted)] mb-2.5">
-                  Core Stack
+                <span className="block font-telemetry text-[0.75rem] tracking-[0.12em] uppercase text-[var(--ink-muted)] mb-2">
+                  Technologies
                 </span>
                 <p className="text-[0.9rem] text-[var(--ink-primary)] leading-relaxed">
                   {activeProject.stack.join(' · ')}
                 </p>
               </div>
 
-              {/* Expandable architecture layers */}
-              <div className="mt-5 pt-4 hairline-t">
+              {/* Expandable technical architecture layers */}
+              <div className="mt-4 pt-4 hairline-t">
                 <button
                   type="button"
                   onClick={() => setExpandedSpec((prev) => !prev)}
                   aria-expanded={expandedSpec}
                   className="flex w-full items-center justify-between min-h-[44px] text-left text-sm text-[var(--ink-primary)] hover:text-[var(--accent-solar)] cursor-pointer"
                 >
-                  <span className="font-medium">Inspect Execution Pipeline Layers</span>
+                  <span className="font-medium">Technical Architecture · Pipeline Layers</span>
                   <ChevronDown
                     className={`w-4 h-4 transition-transform duration-300 ${expandedSpec ? 'rotate-180' : ''}`}
                     aria-hidden="true"
@@ -254,7 +297,7 @@ export function ProjectsSection() {
                 </button>
 
                 {expandedSpec && (
-                  <ol className="mt-3 space-y-2 pb-2 pl-0 list-none">
+                  <ol className="mt-2.5 space-y-2 pb-2 pl-0 list-none">
                     {activeProject.architectureNodes.map((node, i) => (
                       <li key={node} className="flex items-baseline gap-3 text-sm text-[var(--ink-secondary)]">
                         <span className="font-telemetry text-xs text-[var(--accent-ion)]">
@@ -268,8 +311,8 @@ export function ProjectsSection() {
               </div>
             </div>
 
-            {activeProject.githubUrl && (
-              <div className="mt-7 pt-5 hairline-t">
+            {activeProject.githubUrl ? (
+              <div className="mt-6 pt-4 hairline-t">
                 <a
                   href={activeProject.githubUrl}
                   target="_blank"
@@ -279,6 +322,11 @@ export function ProjectsSection() {
                   <span>Inspect Source on GitHub</span>
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
                 </a>
+              </div>
+            ) : (
+              <div className="mt-6 pt-4 hairline-t flex items-center justify-between text-xs font-telemetry text-[var(--ink-muted)]">
+                <span>Links &amp; Repository</span>
+                <span>Available on Technical Walkthrough</span>
               </div>
             )}
           </div>

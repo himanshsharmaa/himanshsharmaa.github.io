@@ -1,0 +1,201 @@
+{
+  "viewports": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "docWidth": 1920,
+      "bodyWidth": 1920,
+      "canvas": 1,
+      "h1Bottom": 552.640625,
+      "horizontalOverflow": false
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "docWidth": 1440,
+      "bodyWidth": 1440,
+      "canvas": 1,
+      "h1Bottom": 463.359375,
+      "horizontalOverflow": false
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "docWidth": 1280,
+      "bodyWidth": 1280,
+      "canvas": 1,
+      "h1Bottom": 401.078125,
+      "horizontalOverflow": false
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "docWidth": 1024,
+      "bodyWidth": 1024,
+      "canvas": 1,
+      "h1Bottom": 310.5625,
+      "horizontalOverflow": false
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "docWidth": 390,
+      "bodyWidth": 390,
+      "canvas": 1,
+      "h1Bottom": 313.265625,
+      "horizontalOverflow": false
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "docWidth": 360,
+      "bodyWidth": 360,
+      "canvas": 1,
+      "h1Bottom": 305.0625,
+      "horizontalOverflow": false
+    }
+  ],
+  "stages": [
+    {
+      "index": 1,
+      "id": "intro",
+      "scrollY": 0,
+      "sectionTop": 0,
+      "counter": "01 / 07",
+      "heading": "Himansh Sharma Building applied AI systems."
+    },
+    {
+      "index": 2,
+      "id": "about",
+      "scrollY": 756,
+      "sectionTop": 144,
+      "counter": "02 / 07",
+      "heading": "Engineering clarity from model weights to deployed interfaces."
+    },
+    {
+      "index": 3,
+      "id": "projects",
+      "scrollY": 1616,
+      "sectionTop": 144,
+      "counter": "03 / 07",
+      "heading": "Selected Systems"
+    },
+    {
+      "index": 4,
+      "id": "experience",
+      "scrollY": 3108,
+      "sectionTop": 144,
+      "counter": "04 / 07",
+      "heading": "Experience & Academic Foundations"
+    },
+    {
+      "index": 5,
+      "id": "skills",
+      "scrollY": 5061,
+      "sectionTop": 144,
+      "counter": "05 / 07",
+      "heading": "Technical Instrumentation"
+    },
+    {
+      "index": 6,
+      "id": "recognition",
+      "scrollY": 6009,
+      "sectionTop": 144,
+      "counter": "06 / 07",
+      "heading": "Competitive Milestones & Certifications"
+    },
+    {
+      "index": 7,
+      "id": "contact",
+      "scrollY": 6723,
+      "sectionTop": 144,
+      "counter": "07 / 07",
+      "heading": "Let's build intelligent production systems."
+    }
+  ],
+  "reducedMotion": {
+    "dataset": "reduce",
+    "mediaMatches": true,
+    "canvas": 1,
+    "cursorLightPresent": false,
+    "canvasFrameStable": true
+  },
+  "noWebgl": {
+    "poster": "block",
+    "canvas": 0,
+    "posterExists": true,
+    "errors": []
+  },
+  "scroll": {
+    "forwardSamples": [
+      301,
+      465,
+      580,
+      642,
+      685,
+      709,
+      724,
+      734
+    ],
+    "reverseSamples": [
+      438,
+      279,
+      167,
+      101,
+      63,
+      40,
+      24,
+      15,
+      10,
+      6,
+      4,
+      2
+    ],
+    "returnedTo": 2
+  },
+  "performance": {
+    "frames": 201,
+    "durationMs": 2000,
+    "averageFps": 100,
+    "medianFrameMs": 10,
+    "p95FrameMs": 10.1
+  },
+  "testUrl": "http://127.0.0.1:4173/",
+  "initial": {
+    "title": "Himansh Sharma — AI/ML Engineer & AI Systems Builder",
+    "h1": "Himansh Sharma\nBuilding applied AI systems.",
+    "stages": [
+      "intro",
+      "about",
+      "projects",
+      "experience",
+      "skills",
+      "recognition",
+      "contact"
+    ],
+    "canvases": 1,
+    "motion": "full",
+    "scrollHeight": 8016
+  },
+  "projectInteractions": {
+    "ghostTitle": "Ghost Data Deletion Audit Agent",
+    "architectureExpanded": "true",
+    "nextProjectTitle": "SentimentAI",
+    "filterSelected": "true"
+  },
+  "recording": "D:\\Projects\\projects\\Websites\\Portfolio\\Work Portfolio\\Himansh\\docs\\qa\\orbital-final-2026-12-03\\recording-final\\page@8d0020231f6935facf36f9810f7ed41c.webm",
+  "mobileMenu": {
+    "menuOpen": {
+      "exists": true,
+      "position": "fixed",
+      "scrollLocked": true,
+      "firstLinkFocused": true
+    },
+    "menuClosed": {
+      "hidden": true,
+      "triggerFocused": false,
+      "overflow": "visible"
+    }
+  },
+  "failures": []
+}

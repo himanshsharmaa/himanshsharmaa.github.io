@@ -24,10 +24,10 @@ export function RecognitionSection() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start" data-reveal>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           {/* Featured Hackathon / National Milestone */}
           {featured && (
-            <article className="lg:col-span-5 pt-6 pb-8 border-t border-b border-[var(--line-solar)]">
+            <article data-reveal className="lg:col-span-5 orbital-plate rounded-sm p-6 sm:p-7 border-t-[var(--line-solar)] border-b-[var(--line-solar)]">
               <span className="font-telemetry text-xs tracking-[0.14em] uppercase text-[var(--accent-solar)]">
                 Featured Competition · {featured.year}
               </span>
@@ -43,10 +43,11 @@ export function RecognitionSection() {
           )}
 
           {/* Verified Certification Ledger */}
-          <div className="lg:col-span-7 hairline-t">
+          <div className="lg:col-span-7 hairline-t" data-reveal-group>
             {credentials.map((cert) => (
               <article
                 key={`${cert.title}-${cert.year}`}
+                data-reveal-item
                 className="py-5 hairline-b grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-baseline"
               >
                 <span className="sm:col-span-3 font-telemetry text-xs text-[var(--ink-muted)]">

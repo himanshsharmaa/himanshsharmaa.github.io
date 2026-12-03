@@ -64,7 +64,7 @@ export const timelineTabs = [
     items: [
       {
         year: 'Oct 2026',
-        title: 'Orchestrate\'26 (AI Hackathon) — National Competitor',
+        title: 'Orchestrate\'26 (AI Hackathon) · National Competitor',
         company: '',
         bullets: [
           'Architected autonomous backend verification workflows for Ghost Data Deletion Audit and benchmarked agent reliability against multi-stage compliance test suites in a 24-hour national sprint.',

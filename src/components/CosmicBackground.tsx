@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useOrbitalStage } from '../context/OrbitalStageContext';
 import type { ProjectEntry } from '../data/projects';
+import { createParticleUniverse, type ParticleUniverseController } from './ParticleUniverse';
 
 interface CameraPose {
   pos: [number, number, number];
@@ -15,18 +16,18 @@ interface CameraPose {
 const CAMERA_POSES: readonly CameraPose[] = [
   // 01 Hero: Grazing dark crescent planet in open right space, clear of CTA & metrics
   { pos: [-1.45, 0.42, 8.5], look: [-1.15, -0.2, -4.0], fov: 44, bank: 0.0 },
-  // 02 About: Camera ascends above planetary limb; nebula layers emerge
-  { pos: [-1.85, 3.85, 7.6], look: [0.35, 1.35, -7.0], fov: 46, bank: -0.015 },
-  // 03 Projects: Lateral orbital flyby past foreground archive beacons & rings
-  { pos: [2.35, 1.45, 9.2], look: [-0.25, 0.1, -5.2], fov: 48, bank: 0.028 },
+  // 02 About: Camera ascends steeply above planetary limb; nebula & dust streams emerge
+  { pos: [-2.05, 4.15, 7.2], look: [0.35, 1.35, -7.0], fov: 46, bank: -0.018 },
+  // 03 Projects: Lateral orbital flyby past foreground archive beacons & flowing particle ribbon
+  { pos: [2.55, 1.48, 9.0], look: [-0.25, 0.1, -5.2], fov: 48, bank: 0.03 },
   // 04 Experience: Banks toward right-offset Schwarzschild singularity (text column clear)
-  { pos: [1.6, 0.55, 10.6], look: [-0.8, 0.15, -6.0], fov: 44, bank: -0.042 },
-  // 05 Skills: Pulls back into deep space as starfield & depth formations expand
-  { pos: [0.25, -0.45, 15.8], look: [0.0, -0.05, -6.5], fov: 50, bank: 0.014 },
+  { pos: [1.85, 0.55, 10.4], look: [-0.85, 0.15, -6.0], fov: 44, bank: -0.044 },
+  // 05 Skills: Pulls back into deep space as starfield & constellation formations expand
+  { pos: [0.25, -0.45, 16.2], look: [0.0, -0.05, -6.5], fov: 50, bank: 0.016 },
   // 06 Recognition: Calm high-altitude drift with serene ambient motion
-  { pos: [-0.6, -0.65, 13.5], look: [-0.35, -0.15, -5.0], fov: 46, bank: 0.0 },
+  { pos: [-0.75, -0.55, 13.0], look: [-0.35, -0.15, -5.0], fov: 46, bank: 0.0 },
   // 07 Contact: Camera pitches downward; luminous planetary dawn rises along bottom horizon
-  { pos: [-0.3, 0.75, 7.8], look: [0.3, -2.55, -5.2], fov: 44, bank: 0.0 },
+  { pos: [-0.25, 0.85, 7.6], look: [0.3, -2.65, -5.2], fov: 44, bank: 0.0 },
 ];
 
 const PROJECT_SPATIAL_CONFIG: Record<
@@ -38,28 +39,28 @@ const PROJECT_SPATIAL_CONFIG: Record<
     ringTiltZ: -0.24,
     camBiasX: -0.25,
     camBiasY: 0.12,
-    accent: [0.518, 0.808, 0.933], // #84CEEE ion cyan
+    accent: [0.5686, 0.8471, 0.949], // #91D8F2 glacier blue
   },
   ghost: {
     ringRotY: 0.78,
     ringTiltZ: 0.16,
     camBiasX: 0.35,
     camBiasY: -0.15,
-    accent: [0.831, 0.686, 0.478], // #D4AF7A solar gold
+    accent: [0.7765, 0.6549, 0.4824], // #C6A77B muted champagne
   },
   sentimentai: {
     ringRotY: -0.52,
     ringTiltZ: -0.38,
     camBiasX: -0.42,
     camBiasY: -0.1,
-    accent: [0.64, 0.82, 0.94],
+    accent: [0.7961, 0.8353, 0.8745], // #CBD5DF soft silver
   },
   examify: {
     ringRotY: 1.15,
     ringTiltZ: 0.28,
     camBiasX: 0.22,
     camBiasY: 0.2,
-    accent: [0.91, 0.77, 0.56],
+    accent: [0.68, 0.86, 0.94],
   },
 };
 
@@ -93,7 +94,7 @@ const GLSL_NOISE_3D = `
   }
 `;
 
-// Sparse obsidian void backdrop — preserves deep #05070B contrast for typography
+// Deep obsidian -> deep navy -> secondary depth backdrop with screen-space dithering (zero banding)
 const voidVertexShader = `
   varying vec2 vUv;
   void main() {
@@ -113,22 +114,27 @@ const voidFragmentShader = `
 
   void main() {
     vec2 aspectUv = (vUv - 0.5) * vec2(uResolution.x / max(1.0, uResolution.y), 1.0);
-    vec3 voidBase = vec3(0.0196, 0.0275, 0.0431); // #05070B
+    vec3 voidBase = vec3(0.0196, 0.0275, 0.0431);       // #05070B near-black
+    vec3 deepNavy = vec3(0.0275, 0.0667, 0.1176);       // #07111E deep navy
+    vec3 secondaryDepth = vec3(0.0471, 0.0941, 0.1451); // #0C1825 secondary depth
+    vec3 warmTrace = vec3(0.095, 0.078, 0.058);
 
-    vec3 samplePos = vec3(aspectUv * 1.45, uScroll * 0.55 + uTime * 0.008);
-    float ribbon = fbm(samplePos + vec3(0.0, 0.35, 0.0));
-    float wisp = smoothstep(0.54, 0.86, ribbon);
+    vec3 samplePos = vec3(aspectUv * 1.42, uScroll * 0.78 + uTime * 0.026);
+    float ribbon = fbm(samplePos + vec3(0.0, 0.32, 0.0));
+    float wisp = smoothstep(0.44, 0.82, ribbon);
+    float secondary = smoothstep(0.52, 0.88, fbm(samplePos * 1.65 + vec3(2.1, -1.2, 0.8)));
 
-    vec3 deepSlate = vec3(0.035, 0.062, 0.102);
-    vec3 warmTrace = vec3(0.082, 0.068, 0.056);
+    float nebulaGain = 0.52 + uNebulaLift * 0.64;
+    vec3 col = mix(voidBase, deepNavy, smoothstep(0.28, 0.85, ribbon) * 0.58);
+    col = mix(col, secondaryDepth, wisp * nebulaGain * 0.64);
+    col += warmTrace * secondary * (0.14 + uNebulaLift * 0.22);
 
-    float nebulaGain = 0.38 + uNebulaLift * 0.42;
-    vec3 col = voidBase;
-    col = mix(col, deepSlate, wisp * nebulaGain);
-    col += warmTrace * smoothstep(0.66, 0.93, fbm(samplePos * 1.7 + 2.4)) * (0.22 + uNebulaLift * 0.25);
-
-    float vig = 1.0 - smoothstep(0.45, 1.38, length(aspectUv));
+    float vig = 1.0 - smoothstep(0.45, 1.44, length(aspectUv));
     col = mix(voidBase, col, vig);
+
+    // Subtle 8-bit dither prevents tonal banding across dark navy gradients
+    float dither = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+    col = clamp(col + dither, 0.0, 1.0);
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -157,8 +163,8 @@ const nebulaLayerFragmentShader = `
     float radial = 1.0 - smoothstep(0.15, 0.98, length(centered * vec2(0.85, 1.1)));
     if (radial <= 0.001) discard;
 
-    float n1 = fbm(vec3(centered * 1.85 + vec2(uTime * 0.012, -uTime * 0.008), 1.4));
-    float n2 = fbm(vec3(centered * 3.1 - vec2(uTime * 0.01, 0.4), 3.7));
+    float n1 = fbm(vec3(centered * 1.85 + vec2(uTime * 0.042, -uTime * 0.028), 1.4));
+    float n2 = fbm(vec3(centered * 3.1 - vec2(uTime * 0.036, 0.4), 3.7));
     float cloud = smoothstep(0.36, 0.82, n1 * 0.68 + n2 * 0.32);
 
     vec3 color = mix(uTintA, uTintB, smoothstep(0.25, 0.78, n2));
@@ -200,33 +206,44 @@ const planetFragmentShader = `
     float rawSun = dot(N, L);
     float diffuse = smoothstep(-0.08, 0.65, rawSun);
 
-    vec3 surfCoord = normalize(vLocalPos) * 2.25;
-    float continentMask = smoothstep(0.47, 0.56, fbm(surfCoord + vec3(0.4, -0.2, 0.8)));
+    vec3 surfCoord = normalize(vLocalPos) * 2.45;
+    float topo = fbm(surfCoord + vec3(0.4, -0.2, 0.8));
+    float continentMask = smoothstep(0.46, 0.55, topo);
+    float ridgeMask = smoothstep(0.61, 0.76, topo);
 
-    vec3 cloudCoord = vec3(surfCoord.x * 1.6 + uTime * 0.012, surfCoord.y * 2.8, surfCoord.z * 1.6);
-    float cloudBand = smoothstep(0.51, 0.78, fbm(cloudCoord));
+    vec3 cloudCoord = vec3(surfCoord.x * 1.65 + uTime * 0.042, surfCoord.y * 2.9, surfCoord.z * 1.65);
+    float cloudNoise = fbm(cloudCoord);
+    float cloudBand = smoothstep(0.49, 0.76, cloudNoise);
+    float cloudShadow = smoothstep(0.51, 0.78, fbm(cloudCoord - vec3(0.09, 0.04, 0.05)));
 
-    vec3 deepOcean = vec3(0.025, 0.055, 0.105);
-    vec3 landTone = vec3(0.09, 0.125, 0.165);
-    vec3 cloudTone = vec3(0.76, 0.83, 0.90);
+    vec3 deepOcean = vec3(0.028, 0.068, 0.132);
+    vec3 landTone = vec3(0.11, 0.165, 0.215);
+    vec3 ridgeTone = vec3(0.24, 0.28, 0.32);
+    vec3 cloudTone = vec3(0.84, 0.90, 0.96);
 
     vec3 albedo = mix(deepOcean, landTone, continentMask);
-    albedo = mix(albedo, cloudTone, cloudBand * 0.58);
+    albedo = mix(albedo, ridgeTone, ridgeMask * 0.55);
+    albedo *= 1.0 - cloudShadow * 0.22;
+    albedo = mix(albedo, cloudTone, cloudBand * 0.68);
 
     vec3 H = normalize(L + V);
-    float spec = pow(max(dot(N, H), 0.0), 42.0) * (1.0 - continentMask) * (1.0 - cloudBand * 0.85);
+    float spec = pow(max(dot(N, H), 0.0), 46.0) * (1.0 - continentMask) * (1.0 - cloudBand * 0.85);
 
-    vec3 nightSide = vec3(0.012, 0.018, 0.031);
-    vec3 litSurface = mix(nightSide, albedo * (0.20 + diffuse * 0.82), diffuse);
+    // Subtle nightside orbital sensor pings across darkened continents
+    float nightMask = 1.0 - smoothstep(-0.18, 0.12, rawSun);
+    float pingField = smoothstep(0.73, 0.88, fbm(surfCoord * 7.8));
+    vec3 nightSide = vec3(0.012, 0.019, 0.034) + vec3(0.68, 0.54, 0.36) * pingField * continentMask * nightMask * 0.38;
 
-    float terminator = exp(-pow((rawSun + 0.04) * 8.5, 2.0));
-    litSurface += vec3(0.48, 0.34, 0.21) * terminator * 0.24;
-    litSurface += vec3(0.95, 0.86, 0.72) * spec * diffuse * 0.32;
+    vec3 litSurface = mix(nightSide, albedo * (0.24 + diffuse * 0.88), diffuse);
 
-    float fresnel = pow(1.0 - NdotV, 4.8);
+    float terminator = exp(-pow((rawSun + 0.04) * 8.0, 2.0));
+    litSurface += vec3(0.55, 0.39, 0.24) * terminator * 0.26;
+    litSurface += vec3(0.95, 0.86, 0.72) * spec * diffuse * 0.34;
+
+    float fresnel = pow(1.0 - NdotV, 4.4);
     float limbSunFactor = smoothstep(-0.35, 0.45, rawSun);
-    vec3 limbColor = mix(vec3(0.32, 0.68, 0.92), vec3(0.92, 0.79, 0.58), terminator);
-    litSurface += limbColor * fresnel * (0.14 + limbSunFactor * 1.15);
+    vec3 limbColor = mix(vec3(0.57, 0.85, 0.95), vec3(0.86, 0.73, 0.54), terminator);
+    litSurface += limbColor * fresnel * (0.18 + limbSunFactor * 1.18);
 
     gl_FragColor = vec4(litSurface, uOpacity);
   }
@@ -259,15 +276,15 @@ const atmosphereFragmentShader = `
     float sunFacing = smoothstep(-0.35, 0.65, dot(N, L));
 
     vec3 ionCol = vec3(0.45, 0.78, 0.96);
-    vec3 solarCol = vec3(0.94, 0.81, 0.60);
-    vec3 scatter = mix(ionCol, solarCol, pow(sunFacing, 1.8) * 0.62);
+    vec3 solarCol = vec3(0.88, 0.76, 0.58);
+    vec3 scatter = mix(ionCol, solarCol, pow(sunFacing, 1.8) * 0.58);
 
-    float alpha = (rim * 0.35 + edgeFade * 0.55) * (0.18 + sunFacing * 0.82) * uOpacity;
+    float alpha = (rim * 0.32 + edgeFade * 0.52) * (0.18 + sunFacing * 0.82) * uOpacity;
     gl_FragColor = vec4(scatter, alpha);
   }
 `;
 
-// Schwarzschild Photon Ring & Keplerian Accretion Disk (calibrated luminance & soft outer decay)
+// Schwarzschild Photon Ring & Keplerian Accretion Disk (restrained luminance)
 const diskVertexShader = `
   varying vec2 vUv;
   void main() {
@@ -291,59 +308,27 @@ const diskFragmentShader = `
     float angle = atan(p.y, p.x);
     float radialNorm = clamp((r - 0.36) / 0.60, 0.0, 1.0);
 
-    float swirl = angle + 2.4 / max(r, 0.25) - uTime * 0.45;
-    float filaments = fbm(vec3(cos(swirl) * 2.6, sin(swirl) * 2.6, r * 6.5 - uTime * 0.08));
+    float swirl = angle + 2.4 / max(r, 0.25) - uTime * 0.95;
+    float filaments = fbm(vec3(cos(swirl) * 2.6, sin(swirl) * 2.6, r * 6.5 - uTime * 0.18));
     float fineRings = 0.68 + 0.32 * sin(r * 40.0 + filaments * 2.8);
 
-    float innerEdge = smoothstep(0.36, 0.42, r);
+    float innerEdge = smoothstep(0.36, 0.41, r);
     float outerFade = 1.0 - smoothstep(0.48, 0.95, r);
-    float intensity = innerEdge * outerFade * (0.42 + 0.54 * filaments) * fineRings;
+    float photonRing = exp(-pow((r - 0.395) * 20.0, 2.0)) * 0.78;
+    float intensity = innerEdge * outerFade * (0.42 + 0.54 * filaments) * fineRings + photonRing;
 
-    float doppler = 0.86 + 0.26 * clamp(-p.x / max(r, 0.01), -1.0, 1.0);
+    float doppler = 0.86 + 0.24 * clamp(-p.x / max(r, 0.01), -1.0, 1.0);
 
-    vec3 coreWhiteGold = vec3(0.96, 0.89, 0.74);
-    vec3 champagne = vec3(0.80, 0.64, 0.44);
-    vec3 deepEmber = vec3(0.34, 0.19, 0.10);
+    vec3 coreWhiteGold = vec3(0.92, 0.86, 0.75);
+    vec3 champagne = vec3(0.77, 0.65, 0.48);
+    vec3 deepEmber = vec3(0.30, 0.20, 0.12);
 
     vec3 color = mix(coreWhiteGold, champagne, smoothstep(0.0, 0.42, radialNorm));
     color = mix(color, deepEmber, smoothstep(0.38, 0.92, radialNorm));
-    color *= doppler * intensity * 1.05;
+    color *= doppler * intensity * 0.94;
 
-    float alpha = clamp(intensity * uOpacity * 0.88, 0.0, 0.78);
+    float alpha = clamp(intensity * uOpacity * 0.74, 0.0, 0.68);
     gl_FragColor = vec4(color, alpha);
-  }
-`;
-
-// Multi-tier starfield with dynamic radial expansion in Skills stage
-const starVertexShader = `
-  attribute float aSize;
-  attribute vec3 aColor;
-  attribute float aPhase;
-  uniform float uPixelRatio;
-  uniform float uTime;
-  uniform float uSpread;
-  varying vec3 vColor;
-  varying float vAlpha;
-
-  void main() {
-    vColor = aColor;
-    vec3 spreadPos = position * vec3(uSpread, uSpread, 1.0);
-    vec4 mvPos = modelViewMatrix * vec4(spreadPos, 1.0);
-    gl_PointSize = clamp(aSize * uPixelRatio * (18.0 / max(1.0, -mvPos.z)), 1.0, 4.4);
-    vAlpha = 0.72 + 0.28 * sin(uTime * 0.85 + aPhase);
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-const starFragmentShader = `
-  uniform float uOpacity;
-  varying vec3 vColor;
-  varying float vAlpha;
-  void main() {
-    float d = length(gl_PointCoord - vec2(0.5));
-    if (d > 0.5) discard;
-    float core = exp(-d * d * 18.0);
-    gl_FragColor = vec4(vColor, core * vAlpha * uOpacity);
   }
 `;
 
@@ -353,11 +338,23 @@ function smoothBlend(edge0: number, edge1: number, x: number): number {
 }
 
 export function CosmicBackground() {
-  const { cameraProgressRef, reducedMotion, activeProjectId } = useOrbitalStage();
+  const {
+    cameraProgressRef,
+    scrollVelocityRef,
+    scrollTravelRef,
+    pointerRef,
+    reducedMotion,
+    activeProjectId,
+    registerFrameTick,
+  } = useOrbitalStage();
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const activeProjectRef = useRef<ProjectEntry['id']>(activeProjectId);
   activeProjectRef.current = activeProjectId;
+  const reducedMotionRef = useRef<boolean>(reducedMotion);
+  reducedMotionRef.current = reducedMotion;
 
+  const demandRenderRef = useRef<(() => void) | null>(null);
   const [webglActive, setWebglActive] = useState(true);
 
   useEffect(() => {
@@ -376,13 +373,13 @@ export function CosmicBackground() {
     }
 
     setWebglActive(true);
-    let animationId = 0;
     let isDisposed = false;
-    let isHidden = document.hidden;
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    const isSmallInitial = width < 768;
+    let maxDpr = isSmallInitial ? 1.25 : 1.5;
+    let pixelRatio = Math.min(window.devicePixelRatio || 1, maxDpr);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -408,7 +405,6 @@ export function CosmicBackground() {
 
     const handleContextLost = (e: Event) => {
       e.preventDefault();
-      cancelAnimationFrame(animationId);
       setWebglActive(false);
     };
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
@@ -417,7 +413,6 @@ export function CosmicBackground() {
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 180);
     camera.position.set(...CAMERA_POSES[0].pos);
 
-    // Smooth continuous spline paths for perceptible, kink-free orbital travel
     const posSpline = new THREE.CatmullRomCurve3(
       CAMERA_POSES.map((p) => new THREE.Vector3(...p.pos)),
       false,
@@ -431,16 +426,16 @@ export function CosmicBackground() {
       0.5,
     );
 
-    const sunDirection = new THREE.Vector3(0.55, 0.58, -0.60).normalize();
+    const sunDirection = new THREE.Vector3(0.55, 0.58, -0.6).normalize();
 
-    // 1. Background obsidian void plane
+    // 1. Background stratified void plane (#05070B -> #07111E -> #0C1825)
     const voidGeo = new THREE.PlaneGeometry(2, 2);
     const voidMat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uScroll: { value: 0 },
         uNebulaLift: { value: 0 },
-        uResolution: { value: new THREE.Vector2(width, height) },
+        uResolution: { value: new THREE.Vector2(width * pixelRatio, height * pixelRatio) },
       },
       vertexShader: voidVertexShader,
       fragmentShader: voidFragmentShader,
@@ -452,7 +447,7 @@ export function CosmicBackground() {
     voidMesh.renderOrder = -10;
     scene.add(voidMesh);
 
-    // 2. Layered 3D Nebula planes (emerge in Stage 02 About ascent and Stage 05 deep field)
+    // 2. Soft 3D atmospheric nebula planes (Stage 02 About ascent & Stage 05 open deep field)
     const nebulaGroup = new THREE.Group();
     scene.add(nebulaGroup);
 
@@ -461,8 +456,8 @@ export function CosmicBackground() {
       uniforms: {
         uTime: { value: 0 },
         uOpacity: { value: 0 },
-        uTintA: { value: new THREE.Color(0x16314c) },
-        uTintB: { value: new THREE.Color(0x3a2e22) },
+        uTintA: { value: new THREE.Color(0x0c1825) },
+        uTintB: { value: new THREE.Color(0x284b66) },
       },
       vertexShader: nebulaLayerVertexShader,
       fragmentShader: nebulaLayerFragmentShader,
@@ -479,8 +474,8 @@ export function CosmicBackground() {
       uniforms: {
         uTime: { value: 0 },
         uOpacity: { value: 0 },
-        uTintA: { value: new THREE.Color(0x0f2538) },
-        uTintB: { value: new THREE.Color(0x28546e) },
+        uTintA: { value: new THREE.Color(0x07111e) },
+        uTintB: { value: new THREE.Color(0x3a2e22) },
       },
       vertexShader: nebulaLayerVertexShader,
       fragmentShader: nebulaLayerFragmentShader,
@@ -494,12 +489,11 @@ export function CosmicBackground() {
     nebulaGroup.add(nebulaPlaneB);
 
     // 3. Primary Orbital Planet + Atmospheric Rim
-    // Interpolates between right-side Hero composition and lower-edge Contact sunrise horizon
     const planetGroup = new THREE.Group();
     planetGroup.position.set(6.5, -0.35, -7.2);
     scene.add(planetGroup);
 
-    const planetGeo = new THREE.SphereGeometry(3.3, 72, 72);
+    const planetGeo = new THREE.SphereGeometry(3.3, 64, 64);
     const planetMat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
@@ -515,7 +509,7 @@ export function CosmicBackground() {
     planetMesh.renderOrder = 1;
     planetGroup.add(planetMesh);
 
-    const atmoGeo = new THREE.SphereGeometry(3.52, 64, 64);
+    const atmoGeo = new THREE.SphereGeometry(3.52, 56, 56);
     const atmoMat = new THREE.ShaderMaterial({
       uniforms: {
         uOpacity: { value: 1 },
@@ -532,7 +526,7 @@ export function CosmicBackground() {
     atmoMesh.renderOrder = 2;
     planetGroup.add(atmoMesh);
 
-    // 4. Orbital Trajectory Rings & Foreground Stage 03 Archive Objects
+    // 4. Subtle Orbital Trajectory Rings & Stage 03 Archive Wireframe Guides
     const orbitGroup = new THREE.Group();
     orbitGroup.position.set(1.2, -0.6, -4.4);
     orbitGroup.rotation.set(0.44, 0.18, -0.24);
@@ -550,19 +544,21 @@ export function CosmicBackground() {
       return { geo, mat, mesh: new THREE.LineLoop(geo, mat) };
     };
 
-    const outerRing = createOrbitRing(7.2, 0xd4af7a, 0.22);
-    const innerRing = createOrbitRing(5.4, 0x84ceee, 0.18);
+    const outerRing = createOrbitRing(7.4, 0xc6a77b, 0.24);
+    const innerRing = createOrbitRing(5.5, 0x91d8f2, 0.18);
+    const meridianRing = createOrbitRing(6.3, 0xcbd5df, 0.14);
+    meridianRing.mesh.rotation.set(0.38, 0.52, 0.22);
     orbitGroup.add(outerRing.mesh);
     orbitGroup.add(innerRing.mesh);
+    orbitGroup.add(meridianRing.mesh);
 
-    // Sleek Stage 03 foreground/midground orbital archive telemetry markers
     const archiveGroup = new THREE.Group();
     archiveGroup.position.set(2.4, 0.2, -2.0);
     scene.add(archiveGroup);
 
-    const archiveRingGeo = new THREE.TorusGeometry(1.55, 0.012, 12, 96);
+    const archiveRingGeo = new THREE.TorusGeometry(2.15, 0.008, 10, 96);
     const archiveRingMat = new THREE.MeshBasicMaterial({
-      color: 0x84ceee,
+      color: 0x91d8f2,
       transparent: true,
       opacity: 0,
     });
@@ -570,23 +566,7 @@ export function CosmicBackground() {
     archiveRingMesh.rotation.set(0.95, 0.35, 0.15);
     archiveGroup.add(archiveRingMesh);
 
-    const beaconGeo = new THREE.OctahedronGeometry(0.48, 0);
-    const beaconWireGeo = new THREE.EdgesGeometry(beaconGeo);
-    const beaconMat = new THREE.LineBasicMaterial({
-      color: 0xd4af7a,
-      transparent: true,
-      opacity: 0,
-    });
-    const beaconMesh = new THREE.LineSegments(beaconWireGeo, beaconMat);
-    beaconMesh.position.set(1.35, 0.45, 1.45);
-    archiveGroup.add(beaconMesh);
-
-    const satelliteMesh = new THREE.LineSegments(beaconWireGeo, beaconMat);
-    satelliteMesh.scale.setScalar(0.55);
-    satelliteMesh.position.set(-4.8, 1.75, 0.65);
-    archiveGroup.add(satelliteMesh);
-
-    // 5. Stage 04 Schwarzschild Singularity + Accretion Disk (placed cleanly right of ledger)
+    // 5. Stage 04 Schwarzschild Singularity + Accretion Disk (strictly clear of left ledger)
     const blackHoleGroup = new THREE.Group();
     blackHoleGroup.position.set(7.0, 0.35, -8.2);
     scene.add(blackHoleGroup);
@@ -627,113 +607,16 @@ export function CosmicBackground() {
     diskLensed.renderOrder = 4;
     blackHoleGroup.add(diskLensed);
 
-    // 6. Sharp Multi-Tier Starfield + Stage 05 Particle Depth Lattice
-    const isSmallInitial = width < 768;
-    const starCount = isSmallInitial ? 680 : 1600;
-    const starPos = new Float32Array(starCount * 3);
-    const starCol = new Float32Array(starCount * 3);
-    const starSize = new Float32Array(starCount);
-    const starPhase = new Float32Array(starCount);
+    // 6. Unified Three-Depth Particle Universe + Filaments + Constellations
+    const particleUniverse: ParticleUniverseController = createParticleUniverse(
+      isSmallInitial,
+      pixelRatio,
+    );
+    scene.add(particleUniverse.group);
 
-    const cWhite = new THREE.Color(0xf0f4fa);
-    const cIce = new THREE.Color(0x9bd7f2);
-    const cGold = new THREE.Color(0xe6cfa8);
-
-    for (let i = 0; i < starCount; i += 1) {
-      const r = 10 + Math.random() * 44;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-      starPos[i * 3 + 2] = -6 + r * Math.cos(phi) * 0.72;
-
-      const pick = Math.random();
-      const tint = pick > 0.86 ? cGold : pick > 0.65 ? cIce : cWhite;
-      starCol[i * 3] = tint.r;
-      starCol[i * 3 + 1] = tint.g;
-      starCol[i * 3 + 2] = tint.b;
-
-      starSize[i] = Math.random() > 0.9 ? 2.6 + Math.random() * 1.4 : 1.0 + Math.random() * 1.3;
-      starPhase[i] = Math.random() * Math.PI * 2;
-    }
-
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    starGeo.setAttribute('aColor', new THREE.BufferAttribute(starCol, 3));
-    starGeo.setAttribute('aSize', new THREE.BufferAttribute(starSize, 1));
-    starGeo.setAttribute('aPhase', new THREE.BufferAttribute(starPhase, 1));
-
-    const starMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: { value: 0 },
-        uPixelRatio: { value: pixelRatio },
-        uOpacity: { value: 0.92 },
-        uSpread: { value: 1.0 },
-      },
-      vertexShader: starVertexShader,
-      fragmentShader: starFragmentShader,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const starPoints = new THREE.Points(starGeo, starMat);
-    scene.add(starPoints);
-
-    // Helical depth particle lattice for Stage 05 Skills
-    const formCount = isSmallInitial ? 140 : 340;
-    const formPos = new Float32Array(formCount * 3);
-    const formCol = new Float32Array(formCount * 3);
-    const formSize = new Float32Array(formCount);
-    const formPhase = new Float32Array(formCount);
-
-    for (let i = 0; i < formCount; i += 1) {
-      const t = (i / formCount) * Math.PI * 6;
-      const radius = 3.2 + (i % 7) * 0.95;
-      formPos[i * 3] = Math.cos(t) * radius + (Math.random() - 0.5) * 1.2;
-      formPos[i * 3 + 1] = ((i / formCount) - 0.5) * 9.5;
-      formPos[i * 3 + 2] = -7.5 + Math.sin(t) * radius * 0.8;
-
-      const tint = i % 3 === 0 ? cGold : cIce;
-      formCol[i * 3] = tint.r;
-      formCol[i * 3 + 1] = tint.g;
-      formCol[i * 3 + 2] = tint.b;
-
-      formSize[i] = 1.6 + (i % 3) * 0.7;
-      formPhase[i] = t;
-    }
-
-    const formGeo = new THREE.BufferGeometry();
-    formGeo.setAttribute('position', new THREE.BufferAttribute(formPos, 3));
-    formGeo.setAttribute('aColor', new THREE.BufferAttribute(formCol, 3));
-    formGeo.setAttribute('aSize', new THREE.BufferAttribute(formSize, 1));
-    formGeo.setAttribute('aPhase', new THREE.BufferAttribute(formPhase, 1));
-
-    const formMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: { value: 0 },
-        uPixelRatio: { value: pixelRatio },
-        uOpacity: { value: 0 },
-        uSpread: { value: 1.0 },
-      },
-      vertexShader: starVertexShader,
-      fragmentShader: starFragmentShader,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const formationPoints = new THREE.Points(formGeo, formMat);
-    scene.add(formationPoints);
-
-    // Interactive subtle pointer parallax (desktop non-reduced-motion only)
-    const targetPointer = new THREE.Vector2(0, 0);
+    // Interactive subtle pointer damping (desktop non-reduced-motion only)
     const smoothedPointer = new THREE.Vector2(0, 0);
-
-    const handlePointerMove = (e: PointerEvent) => {
-      if (reducedMotion || window.innerWidth < 768) return;
-      targetPointer.x = (e.clientX / window.innerWidth - 0.5) * 2;
-      targetPointer.y = -(e.clientY / window.innerHeight - 0.5) * 2;
-    };
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    let smoothedPointerActive = 0;
 
     const currentLook = new THREE.Vector3(...CAMERA_POSES[0].look);
     const tempTargetPos = new THREE.Vector3();
@@ -741,13 +624,18 @@ export function CosmicBackground() {
     const splinePos = new THREE.Vector3();
     const splineLook = new THREE.Vector3();
 
-    // Smooth spatial presentation state driven by active project selection in Stage 03
     let curProjRotY = PROJECT_SPATIAL_CONFIG.aura.ringRotY;
     let curProjTiltZ = PROJECT_SPATIAL_CONFIG.aura.ringTiltZ;
     let curProjCamBiasX = PROJECT_SPATIAL_CONFIG.aura.camBiasX;
     let curProjCamBiasY = PROJECT_SPATIAL_CONFIG.aura.camBiasY;
     const curProjColor = new THREE.Color(...PROJECT_SPATIAL_CONFIG.aura.accent);
     const targetProjColor = new THREE.Color(...PROJECT_SPATIAL_CONFIG.aura.accent);
+    const cChampagne = new THREE.Color(0xc6a77b);
+
+    // Rolling frame-budget adaptation
+    let frameSampleCount = 0;
+    let frameSampleTotalMs = 0;
+    let qualityScale = 1.0;
 
     const applySceneState = (progress: number, elapsed: number, dt: number) => {
       const norm = Math.max(0, Math.min(1, progress));
@@ -759,17 +647,28 @@ export function CosmicBackground() {
       const poseA = CAMERA_POSES[segIndex];
       const poseB = CAMERA_POSES[segIndex + 1];
 
-      // Evaluate continuous curved Catmull-Rom trajectory
       posSpline.getPoint(norm, splinePos);
       lookSpline.getPoint(norm, splineLook);
 
       const projCfg = PROJECT_SPATIAL_CONFIG[activeProjectRef.current] ?? PROJECT_SPATIAL_CONFIG.aura;
       const projWeight =
         smoothBlend(0.18, 0.30, norm) * (1.0 - smoothBlend(0.40, 0.52, norm));
-      const camSmoothing = reducedMotion ? 1.0 : 1 - Math.exp(-dt * 5.2);
-      const pFade = reducedMotion ? 1.0 : 1 - Math.exp(-dt * 4.5);
+      const isReduced = reducedMotionRef.current;
+      const camSmoothing = isReduced ? 1.0 : 1 - Math.exp(-dt * 9.0);
+      const pFade = isReduced ? 1.0 : 1 - Math.exp(-dt * 7.5);
+      const ambientX = isReduced ? 0 : Math.sin(elapsed * 0.34) * 0.16;
+      const ambientY = isReduced ? 0 : Math.cos(elapsed * 0.26) * 0.11;
+      const ambientLookX = isReduced ? 0 : Math.cos(elapsed * 0.29) * 0.06;
+      const ambientLookY = isReduced ? 0 : Math.sin(elapsed * 0.21) * 0.04;
 
-      smoothedPointer.lerp(targetPointer, pFade);
+      const ptr = pointerRef.current;
+      const targetPtrX = isReduced ? 0 : ptr.nx;
+      const targetPtrY = isReduced ? 0 : ptr.ny;
+      const targetPtrActive = isReduced ? 0 : ptr.active;
+      smoothedPointer.x = THREE.MathUtils.lerp(smoothedPointer.x, targetPtrX, pFade);
+      smoothedPointer.y = THREE.MathUtils.lerp(smoothedPointer.y, targetPtrY, pFade);
+      smoothedPointerActive = THREE.MathUtils.lerp(smoothedPointerActive, targetPtrActive, pFade);
+
       curProjRotY = THREE.MathUtils.lerp(curProjRotY, projCfg.ringRotY, camSmoothing);
       curProjTiltZ = THREE.MathUtils.lerp(curProjTiltZ, projCfg.ringTiltZ, camSmoothing);
       curProjCamBiasX = THREE.MathUtils.lerp(curProjCamBiasX, projCfg.camBiasX, camSmoothing);
@@ -777,17 +676,17 @@ export function CosmicBackground() {
       targetProjColor.setRGB(...projCfg.accent);
       curProjColor.lerp(targetProjColor, camSmoothing);
 
-      // Gentle Stage 01 forward approach & Stage 06 calm drift
-      const heroApproachZ = (1.0 - smoothBlend(0.0, 0.14, norm)) * -0.35 * smoothBlend(0.0, 0.10, norm);
+      const heroApproachZ =
+        (1.0 - smoothBlend(0.0, 0.14, norm)) * -0.45 * smoothBlend(0.0, 0.10, norm);
 
       tempTargetPos.set(
-        splinePos.x + smoothedPointer.x * 0.24 + curProjCamBiasX * projWeight,
-        splinePos.y + smoothedPointer.y * 0.16 + curProjCamBiasY * projWeight,
+        splinePos.x + ambientX + smoothedPointer.x * 0.28 * smoothedPointerActive + curProjCamBiasX * projWeight,
+        splinePos.y + ambientY + smoothedPointer.y * 0.18 * smoothedPointerActive + curProjCamBiasY * projWeight,
         splinePos.z + heroApproachZ,
       );
       tempTargetLook.set(
-        splineLook.x + smoothedPointer.x * 0.08 + curProjCamBiasX * 0.4 * projWeight,
-        splineLook.y + smoothedPointer.y * 0.06,
+        splineLook.x + ambientLookX + smoothedPointer.x * 0.10 * smoothedPointerActive + curProjCamBiasX * 0.42 * projWeight,
+        splineLook.y + ambientLookY + smoothedPointer.y * 0.06 * smoothedPointerActive,
         splineLook.z,
       );
 
@@ -795,7 +694,6 @@ export function CosmicBackground() {
       currentLook.lerp(tempTargetLook, camSmoothing);
       camera.lookAt(currentLook);
 
-      // Apply subtle Stage 03/04 orbital camera banking roll
       const targetBank = THREE.MathUtils.lerp(poseA.bank, poseB.bank, smoothFrac);
       camera.rotation.z += targetBank;
 
@@ -805,23 +703,24 @@ export function CosmicBackground() {
         camera.updateProjectionMatrix();
       }
 
-      const isNarrow = window.innerWidth < 768;
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      const isNarrow = w < 768;
 
-      // Planet visibility: Stage 01 Hero (right-aligned) -> fades out cleanly during Stage 02 ascent ->
+      // Planet visibility: Stage 01 Hero (right-aligned) -> fades cleanly before Stage 02 About copy ->
       // rises again in Stage 07 Contact as a bottom-horizon orbital dawn below the form.
-      const heroPresence = 1.0 - smoothBlend(0.11, 0.24, norm);
+      const heroPresence = 1.0 - smoothBlend(0.06, 0.155, norm);
       const finalePresence = smoothBlend(0.84, 0.97, norm);
       const mobilePlanetDim = isNarrow ? 0.56 : 1.0;
       const planetVis = Math.max(heroPresence, finalePresence) * mobilePlanetDim;
 
-      // Smoothly transition planet placement between Hero right-side framing and Contact lower-horizon arc
       const finalePlacementT = smoothBlend(0.55, 0.85, norm);
       const heroPlanetX = isNarrow ? 3.2 : 6.5;
       const heroPlanetY = isNarrow ? -2.9 : -0.35;
       const heroPlanetZ = isNarrow ? -9.5 : -7.2;
 
-      const finalePlanetX = isNarrow ? 1.0 : 1.6;
-      const finalePlanetY = isNarrow ? -10.4 : -9.85;
+      const finalePlanetX = isNarrow ? 1.4 : 2.35;
+      const finalePlanetY = isNarrow ? -10.5 : -10.25;
       const finalePlanetZ = -6.2;
 
       planetGroup.visible = planetVis > 0.01;
@@ -836,11 +735,10 @@ export function CosmicBackground() {
       planetGroup.scale.setScalar(THREE.MathUtils.lerp(heroScale, finaleScale, finalePlacementT));
       planetMat.uniforms.uOpacity.value = planetVis;
       atmoMat.uniforms.uOpacity.value = planetVis;
-      planetMesh.rotation.y = elapsed * 0.016 + norm * 0.42;
+      planetMesh.rotation.y = elapsed * 0.048 + norm * 0.65;
 
-      // Atmospheric lighting drift across Hero -> Contact sunrise
       const angleShift = smoothBlend(0.75, 1.0, norm);
-      const idleSunDrift = reducedMotion ? 0 : Math.sin(elapsed * 0.22) * 0.04;
+      const idleSunDrift = isReduced ? 0 : Math.sin(elapsed * 0.32) * 0.06;
       sunDirection
         .set(
           THREE.MathUtils.lerp(0.55 + idleSunDrift, -0.18, angleShift),
@@ -849,140 +747,143 @@ export function CosmicBackground() {
         )
         .normalize();
 
-      // Stage 02 & Stage 05 Nebula layer visibility
+      // Stage 02, Stage 05 & Stage 06 warm zenith atmospheric curtains
       const nebulaStage02 =
         smoothBlend(0.08, 0.17, norm) * (1.0 - smoothBlend(0.24, 0.36, norm));
       const nebulaStage05 =
         smoothBlend(0.56, 0.67, norm) * (1.0 - smoothBlend(0.76, 0.88, norm));
-      const nebulaVis = Math.max(nebulaStage02, nebulaStage05 * 0.78) * (isNarrow ? 0.65 : 1.0);
+      const nebulaStage06 =
+        smoothBlend(0.72, 0.83, norm) * (1.0 - smoothBlend(0.89, 0.98, norm));
+      const nebulaVis = Math.max(nebulaStage02, nebulaStage05 * 0.84, nebulaStage06 * 0.68) * (isNarrow ? 0.65 : 1.0);
       nebulaGroup.visible = nebulaVis > 0.01;
-      nebulaMatA.uniforms.uOpacity.value = nebulaVis * 0.36;
-      nebulaMatB.uniforms.uOpacity.value = nebulaVis * 0.28;
+      nebulaMatA.uniforms.uOpacity.value = nebulaVis * 0.48;
+      nebulaMatB.uniforms.uOpacity.value = nebulaVis * 0.38;
       nebulaMatA.uniforms.uTime.value = elapsed;
       nebulaMatB.uniforms.uTime.value = elapsed;
       voidMat.uniforms.uNebulaLift.value = nebulaVis;
 
-      // Orbital trajectory rings & Stage 03 Archive foreground objects
-      const orbitVis = Math.max(1.0 - smoothBlend(0.42, 0.52, norm), finalePresence * 0.42);
+      // Orbital trajectory rings fade out cleanly before Stage 04 Black Hole singularity
+      const orbitVis = Math.max(1.0 - smoothBlend(0.32, 0.44, norm), finalePresence * 0.42);
       orbitGroup.visible = orbitVis > 0.01;
-      outerRing.mat.opacity = 0.22 * orbitVis;
-      innerRing.mat.opacity = 0.18 * orbitVis;
-      outerRing.mat.color.copy(curProjColor).lerp(cGold, 1.0 - projWeight * 0.7);
-      orbitGroup.rotation.z = -0.24 + norm * 0.32 + curProjTiltZ * projWeight * 0.5;
-      orbitGroup.rotation.y = 0.18 + curProjRotY * projWeight * 0.45;
+      outerRing.mat.opacity = 0.25 * orbitVis;
+      innerRing.mat.opacity = 0.20 * orbitVis;
+      meridianRing.mat.opacity = 0.15 * orbitVis;
+      outerRing.mat.color.copy(curProjColor).lerp(cChampagne, 1.0 - projWeight * 0.7);
+      orbitGroup.rotation.z = -0.24 + norm * 0.42 + curProjTiltZ * projWeight * 0.5;
+      orbitGroup.rotation.y = 0.18 + elapsed * 0.025 + curProjRotY * projWeight * 0.45;
 
-      const archiveVis = projWeight * (isNarrow ? 0.35 : 0.72);
+      const archiveVis = projWeight * (isNarrow ? 0.26 : 0.48);
       archiveGroup.visible = archiveVis > 0.01;
-      archiveRingMat.opacity = archiveVis * 0.34;
+      archiveRingMat.opacity = archiveVis * 0.22;
       archiveRingMat.color.copy(curProjColor);
-      beaconMat.opacity = archiveVis * 0.48;
-      beaconMat.color.copy(curProjColor);
-      archiveGroup.rotation.y = curProjRotY + elapsed * 0.08;
+      archiveGroup.rotation.y = curProjRotY + elapsed * 0.14;
       archiveGroup.rotation.z = curProjTiltZ * 0.6;
-      beaconMesh.rotation.y = elapsed * 0.28 + curProjRotY;
-      beaconMesh.rotation.x = elapsed * 0.16;
-      satelliteMesh.rotation.y = -elapsed * 0.22;
 
       // Stage 04 Black Hole Singularity (strictly clear of left-hand Experience ledger)
-      const bhIn = smoothBlend(0.39, 0.50, norm);
+      const bhIn = smoothBlend(0.39, 0.5, norm);
       const bhOut = 1.0 - smoothBlend(0.58, 0.68, norm);
-      const bhVis = bhIn * bhOut * (isNarrow ? 0.34 : 0.94);
+      const bhVis = bhIn * bhOut * (isNarrow ? 0.32 : 0.9);
       blackHoleGroup.visible = bhVis > 0.01;
       blackHoleGroup.scale.setScalar(isNarrow ? 0.52 : 0.88);
       blackHoleGroup.position.set(isNarrow ? 3.4 : 7.0, isNarrow ? -3.1 : 0.35, isNarrow ? -9.5 : -8.2);
       coreMat.opacity = bhVis;
       diskMat.uniforms.uOpacity.value = bhVis;
-      diskPrimary.rotation.z = elapsed * 0.16;
-      diskLensed.rotation.z = -elapsed * 0.12;
+      diskPrimary.rotation.z = elapsed * 0.32;
+      diskLensed.rotation.z = -elapsed * 0.24;
 
-      // Stage 05 Starfield expansion & depth particle lattice
-      const skillsDepthVis =
-        smoothBlend(0.56, 0.67, norm) * (1.0 - smoothBlend(0.75, 0.85, norm));
-      const starSpread = 1.0 + skillsDepthVis * 0.32;
-      starMat.uniforms.uSpread.value = starSpread;
-      formMat.uniforms.uOpacity.value = skillsDepthVis * (isNarrow ? 0.38 : 0.76);
-      formMat.uniforms.uSpread.value = 1.0 + skillsDepthVis * 0.18;
-      formationPoints.visible = skillsDepthVis > 0.01;
-      formationPoints.rotation.y = elapsed * 0.03 + norm * 0.6;
-
-      // Shared uniform & deep starfield rotation updates
       voidMat.uniforms.uTime.value = elapsed;
       voidMat.uniforms.uScroll.value = norm;
       planetMat.uniforms.uTime.value = elapsed;
       diskMat.uniforms.uTime.value = elapsed;
-      starMat.uniforms.uTime.value = elapsed;
-      formMat.uniforms.uTime.value = elapsed;
 
-      const motionScale = smoothBlend(0.75, 0.9, norm) > 0.5 ? 0.45 : 1.0;
-      starPoints.rotation.y = elapsed * 0.005 * motionScale + norm * 0.24;
-      starPoints.rotation.x = norm * 0.08;
+      // Synchronized continuous Particle Universe update
+      particleUniverse.update({
+        time: elapsed,
+        scrollProgress: norm,
+        scrollVelocity: isReduced ? 0 : scrollVelocityRef.current,
+        scrollTravel: scrollTravelRef.current,
+        pointerNdcX: smoothedPointer.x,
+        pointerNdcY: smoothedPointer.y,
+        pointerActive: smoothedPointerActive,
+        aspect: w / Math.max(1, h),
+        pixelRatio,
+        isNarrow,
+        reducedMotion: isReduced,
+        projectBiasX: curProjCamBiasX,
+        projectBiasY: curProjCamBiasY,
+        projectAccent: curProjColor,
+        qualityScale,
+      });
+    };
+
+    const renderNow = (dt: number, elapsed: number) => {
+      if (isDisposed || document.hidden) return;
+      applySceneState(cameraProgressRef.current, elapsed, dt || 1 / 60);
+      renderer.render(scene, camera);
+
+      // Measure frame delta and adapt DPR cleanly if hardware is under load
+      if (!reducedMotionRef.current && dt > 0) {
+        frameSampleCount += 1;
+        frameSampleTotalMs += dt * 1000;
+        if (frameSampleCount >= 60) {
+          const avgMs = frameSampleTotalMs / frameSampleCount;
+          frameSampleCount = 0;
+          frameSampleTotalMs = 0;
+
+          if (avgMs > 24 && maxDpr > 1.0) {
+            maxDpr = maxDpr > 1.2 ? 1.15 : 1.0;
+            qualityScale = Math.max(0.75, qualityScale - 0.15);
+            const w = container.clientWidth || window.innerWidth;
+            const h = container.clientHeight || window.innerHeight;
+            pixelRatio = Math.min(window.devicePixelRatio || 1, maxDpr);
+            renderer.setPixelRatio(pixelRatio);
+            renderer.setSize(w, h);
+            voidMat.uniforms.uResolution.value.set(w * pixelRatio, h * pixelRatio);
+          }
+        }
+      }
+    };
+
+    demandRenderRef.current = () => {
+      if (isDisposed) return;
+      applySceneState(cameraProgressRef.current, 0, 1);
+      renderer.render(scene, camera);
     };
 
     const handleResize = () => {
       if (isDisposed) return;
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
-      const pr = Math.min(window.devicePixelRatio || 1, 1.5);
+      pixelRatio = Math.min(window.devicePixelRatio || 1, maxDpr);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(pr);
+      renderer.setPixelRatio(pixelRatio);
       renderer.setSize(w, h);
-      voidMat.uniforms.uResolution.value.set(w, h);
-      starMat.uniforms.uPixelRatio.value = pr;
-      formMat.uniforms.uPixelRatio.value = pr;
-      if (reducedMotion) {
-        applySceneState(cameraProgressRef.current, 0, 1);
-        renderer.render(scene, camera);
+      voidMat.uniforms.uResolution.value.set(w * pixelRatio, h * pixelRatio);
+      if (reducedMotionRef.current) {
+        demandRenderRef.current?.();
       }
     };
     window.addEventListener('resize', handleResize);
 
-    let lastReducedProgress = -1;
-    let lastTime = performance.now();
-    let totalElapsed = 0;
-
-    const handleVisibilityChange = () => {
-      isHidden = document.hidden;
-      if (!isHidden && !reducedMotion && !isDisposed) {
-        lastTime = performance.now();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    // Synchronous initial draw
+    // Synchronous initial paint before first ticker step
     applySceneState(cameraProgressRef.current, 0, 1);
     renderer.render(scene, camera);
 
-    const animate = (now: number) => {
-      if (isDisposed) return;
-      animationId = requestAnimationFrame(animate);
-      if (isHidden) return;
-
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
-
-      if (reducedMotion) {
-        if (Math.abs(cameraProgressRef.current - lastReducedProgress) > 0.0005) {
-          lastReducedProgress = cameraProgressRef.current;
-          applySceneState(cameraProgressRef.current, 0, 1);
-          renderer.render(scene, camera);
-        }
+    // Subscribe to single unified GSAP ticker owned by ScrollMotionController
+    const unsubscribeTick = registerFrameTick((dt, elapsed) => {
+      if (reducedMotionRef.current) {
+        demandRenderRef.current?.();
         return;
       }
-
-      totalElapsed += dt;
-      applySceneState(cameraProgressRef.current, totalElapsed, dt);
-      renderer.render(scene, camera);
-    };
-
-    animationId = requestAnimationFrame(animate);
+      renderNow(dt, elapsed);
+    });
 
     return () => {
       isDisposed = true;
-      cancelAnimationFrame(animationId);
-      window.removeEventListener('pointermove', handlePointerMove);
+      demandRenderRef.current = null;
+      unsubscribeTick();
       window.removeEventListener('resize', handleResize);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
 
       voidGeo.dispose();
@@ -998,31 +899,41 @@ export function CosmicBackground() {
       outerRing.mat.dispose();
       innerRing.geo.dispose();
       innerRing.mat.dispose();
+      meridianRing.geo.dispose();
+      meridianRing.mat.dispose();
       archiveRingGeo.dispose();
       archiveRingMat.dispose();
-      beaconGeo.dispose();
-      beaconWireGeo.dispose();
-      beaconMat.dispose();
       coreGeo.dispose();
       coreMat.dispose();
       diskGeo.dispose();
       diskMat.dispose();
-      starGeo.dispose();
-      starMat.dispose();
-      formGeo.dispose();
-      formMat.dispose();
+      particleUniverse.dispose();
       renderer.dispose();
 
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, [cameraProgressRef, reducedMotion]);
+  }, [
+    cameraProgressRef,
+    scrollVelocityRef,
+    scrollTravelRef,
+    pointerRef,
+    registerFrameTick,
+  ]);
+
+  // Re-render immediately in reduced-motion mode when project selection or motion mode changes
+  useEffect(() => {
+    if (reducedMotion) {
+      demandRenderRef.current?.();
+    }
+  }, [reducedMotion, activeProjectId]);
 
   return (
     <div
       ref={containerRef}
       aria-hidden="true"
+      data-testid="cosmic-canvas-container"
       className={`fixed inset-0 z-0 pointer-events-none ${webglActive ? '' : 'cosmic-poster'}`}
     />
   );

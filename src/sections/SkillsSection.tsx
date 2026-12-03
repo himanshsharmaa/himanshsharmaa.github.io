@@ -27,10 +27,11 @@ export function SkillsSection() {
           </div>
         </div>
 
-        <div data-reveal>
+        <div data-reveal-group>
           {skillGroups.map((group, idx) => (
             <div
               key={group.title}
+              data-reveal-item
               className="py-8 hairline-b grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-start"
             >
               <div className="md:col-span-4 flex items-baseline gap-3">

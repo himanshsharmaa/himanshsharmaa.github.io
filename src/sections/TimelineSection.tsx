@@ -16,7 +16,7 @@ export function TimelineSection() {
     >
       <div className="orbital-frame">
         {/* Left-weighted ledger preserves open right-hand space for the Stage 04 gravitational singularity */}
-        <div className="max-w-2xl lg:max-w-[42rem]" data-reveal>
+        <div className="max-w-2xl lg:max-w-[42rem] hero-copy-scrim rounded-sm py-2 pr-3" data-reveal>
           <StageEyebrow stageId="experience" className="mb-4" />
           <h2
             id="experience-heading"
@@ -34,10 +34,11 @@ export function TimelineSection() {
             <h3 className="font-telemetry text-xs tracking-[0.14em] uppercase text-[var(--accent-solar)] mb-4">
               Industry &amp; Leadership
             </h3>
-            <div className="hairline-t">
+            <div className="hairline-t" data-reveal-group>
               {experienceItems.map((item) => (
                 <article
                   key={`${item.company}-${item.year}`}
+                  data-reveal-item
                   className="py-7 hairline-b grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-baseline transition-colors duration-200 hover:bg-[#080D15]/70 md:-mx-4 md:px-4"
                 >
                   <div className="md:col-span-4">
@@ -81,10 +82,11 @@ export function TimelineSection() {
             <h3 className="font-telemetry text-xs tracking-[0.14em] uppercase text-[var(--accent-solar)] mb-4">
               Education
             </h3>
-            <div className="hairline-t">
+            <div className="hairline-t" data-reveal-group>
               {educationItems.map((item) => (
                 <article
                   key={`${item.company}-${item.year}`}
+                  data-reveal-item
                   className="py-6 hairline-b grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-6 items-baseline"
                 >
                   <div className="md:col-span-4">

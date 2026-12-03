@@ -23,7 +23,7 @@ function OrbitalArchiveShell() {
     window.location.pathname !== '/index.html';
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg-void)] text-[var(--ink-primary)] selection:bg-[var(--accent-solar)] selection:text-[var(--bg-void)]">
+    <div className="relative min-h-screen bg-transparent text-[var(--ink-primary)] selection:bg-[var(--accent-solar)] selection:text-[var(--bg-void)]">
       <a href="#intro" className="skip-link">
         Skip to content
       </a>

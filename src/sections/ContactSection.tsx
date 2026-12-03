@@ -84,8 +84,8 @@ export function ContactSection() {
             </p>
 
             {/* Direct Channels Ledger */}
-            <div className="mt-10 hairline-t">
-              <div className="py-4 hairline-b flex items-center justify-between gap-2 min-w-0">
+            <div className="mt-10 hairline-t" data-reveal-group>
+              <div data-reveal-item className="py-4 hairline-b flex items-center justify-between gap-2 min-w-0">
                 <a
                   href={`mailto:${contactLinks.email}`}
                   className="inline-flex items-center gap-2.5 min-h-[44px] min-w-0 text-[0.84rem] sm:text-[0.95rem] text-[var(--ink-primary)] hover:text-[var(--accent-solar)] no-underline"
@@ -113,7 +113,7 @@ export function ContactSection() {
                 </button>
               </div>
 
-              <div className="py-4 hairline-b flex items-center justify-between gap-4">
+              <div data-reveal-item className="py-4 hairline-b flex items-center justify-between gap-4">
                 <a
                   href={`tel:${contactLinks.phone.replace(/\s+/g, '')}`}
                   className="inline-flex items-center gap-3 min-h-[44px] text-[var(--ink-primary)] hover:text-[var(--accent-solar)] no-underline"
@@ -141,7 +141,7 @@ export function ContactSection() {
                 </button>
               </div>
 
-              <div className="py-5 flex flex-wrap items-center gap-x-7 gap-y-2">
+              <div data-reveal-item className="py-5 flex flex-wrap items-center gap-x-7 gap-y-2">
                 <a
                   href={contactLinks.whatsapp}
                   target="_blank"
@@ -191,12 +191,12 @@ export function ContactSection() {
               noValidate
               className="contact-form-scrim p-6 sm:p-8 space-y-6 rounded-sm"
             >
-              <input type="hidden" name="_subject" value="Portfolio Inquiry — Himansh Sharma" />
+              <input type="hidden" name="_subject" value="Portfolio Inquiry - Himansh Sharma" />
 
               <div>
                 <label
                   htmlFor="contact-name"
-                  className="block font-telemetry text-[0.72rem] tracking-[0.12em] uppercase text-[var(--ink-muted)] mb-2"
+                  className="block font-telemetry text-[0.75rem] tracking-[0.12em] uppercase text-[var(--ink-muted)] mb-2"
                 >
                   Your Name
                 </label>
@@ -207,14 +207,14 @@ export function ContactSection() {
                   required
                   autoComplete="name"
                   placeholder="Recruiter or Collaborator Name"
-                  className="w-full min-h-[44px] bg-transparent border-b border-[var(--line-strong)] px-1 py-2.5 text-base sm:text-[0.95rem] text-[var(--ink-primary)] placeholder:text-[#8D9FB0]/60 focus:border-[var(--accent-solar)] focus:outline-none"
+                  className="w-full min-h-[44px] bg-transparent border-b border-[var(--line-strong)] px-1 py-2.5 text-base sm:text-[0.95rem] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-solar)] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="contact-email"
-                  className="block font-telemetry text-[0.72rem] tracking-[0.12em] uppercase text-[var(--ink-muted)] mb-2"
+                  className="block font-telemetry text-[0.75rem] tracking-[0.12em] uppercase text-[var(--ink-muted)] mb-2"
                 >
                   Email Address
                 </label>
@@ -225,14 +225,14 @@ export function ContactSection() {
                   required
                   autoComplete="email"
                   placeholder="name@company.com"
-                  className="w-full min-h-[44px] bg-transparent border-b border-[var(--line-strong)] px-1 py-2.5 text-base sm:text-[0.95rem] text-[var(--ink-primary)] placeholder:text-[#8D9FB0]/60 focus:border-[var(--accent-solar)] focus:outline-none"
+                  className="w-full min-h-[44px] bg-transparent border-b border-[var(--line-strong)] px-1 py-2.5 text-base sm:text-[0.95rem] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-solar)] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="contact-message"
-                  className="block font-telemetry text-[0.72rem] tracking-[0.12em] uppercase text-[var(--ink-muted)] mb-2"
+                  className="block font-telemetry text-[0.75rem] tracking-[0.12em] uppercase text-[var(--ink-muted)] mb-2"
                 >
                   Project or Opportunity Details
                 </label>
@@ -242,7 +242,7 @@ export function ContactSection() {
                   rows={4}
                   required
                   placeholder="Share role scope, AI pipeline goals, or engineering inquiry..."
-                  className="w-full bg-transparent border-b border-[var(--line-strong)] px-1 py-2.5 text-base sm:text-[0.95rem] text-[var(--ink-primary)] placeholder:text-[#8D9FB0]/60 focus:border-[var(--accent-solar)] focus:outline-none resize-y"
+                  className="w-full bg-transparent border-b border-[var(--line-strong)] px-1 py-2.5 text-base sm:text-[0.95rem] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-solar)] focus:outline-none resize-y"
                 />
               </div>
 
@@ -254,7 +254,7 @@ export function ContactSection() {
 
               {status === 'success' && (
                 <p role="status" className="text-sm text-[var(--accent-ion)]">
-                  Message transmitted. Thank you — I will respond shortly.
+                  Message transmitted. Thank you, I will respond shortly.
                 </p>
               )}
 

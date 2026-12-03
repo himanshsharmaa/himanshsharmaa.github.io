@@ -115,12 +115,23 @@ export interface StageBoundary {
   anchorScrollY: number;
 }
 
+export interface SharedPointerState {
+  nx: number;
+  ny: number;
+  active: number;
+  clientX: number;
+  clientY: number;
+}
+
+export type FrameTickCallback = (dt: number, elapsed: number) => void;
+
 export interface OrbitalStageContextValue {
   stages: readonly OrbitalStageMeta[];
   activeStage: number;
   activeStageMeta: OrbitalStageMeta;
   scrolled: boolean;
   reducedMotion: boolean;
+  toggleReducedMotion: () => void;
   menuOpen: boolean;
   setMenuOpen: (open: boolean) => void;
   activeProjectId: ProjectEntry['id'];
@@ -128,7 +139,13 @@ export interface OrbitalStageContextValue {
   lenisRef: MutableRefObject<Lenis | null>;
   cameraProgressRef: MutableRefObject<number>;
   scrollProgressRef: MutableRefObject<number>;
+  scrollVelocityRef: MutableRefObject<number>;
+  scrollTravelRef: MutableRefObject<number>;
+  pointerRef: MutableRefObject<SharedPointerState>;
   progressBarRef: MutableRefObject<HTMLDivElement | null>;
+  registerFrameTick: (cb: FrameTickCallback) => () => void;
+  emitFrameTick: (dt: number, elapsed: number) => void;
+  requestDemandRender: () => void;
   setActiveStageFromController: (stageIndex: number) => void;
   setScrolledFromController: (isScrolled: boolean) => void;
   navigateTo: (targetId: string) => void;
@@ -141,23 +158,65 @@ export function OrbitalStageProvider({ children }: { children: React.ReactNode }
   const lenisRef = useRef<Lenis | null>(null);
   const cameraProgressRef = useRef<number>(0);
   const scrollProgressRef = useRef<number>(0);
+  const scrollVelocityRef = useRef<number>(0);
+  const scrollTravelRef = useRef<number>(0);
+  const pointerRef = useRef<SharedPointerState>({
+    nx: 0,
+    ny: 0,
+    active: 0,
+    clientX: 0,
+    clientY: 0,
+  });
   const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const frameSubscribersRef = useRef<Set<FrameTickCallback>>(new Set());
 
   const [activeStage, setActiveStage] = useState<number>(0);
   const [scrolled, setScrolled] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const [activeProjectId, setActiveProjectId] = useState<ProjectEntry['id']>('aura');
-  const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
+  const [osReducedMotion, setOsReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
+  const [motionOverride, setMotionOverride] = useState<'system' | 'active' | 'reduced'>('system');
+
+  const reducedMotion =
+    motionOverride === 'system' ? osReducedMotion : motionOverride === 'reduced';
+
+  const toggleReducedMotion = useCallback(() => {
+    setMotionOverride((prev) => {
+      const currentlyReduced = prev === 'system' ? osReducedMotion : prev === 'reduced';
+      return currentlyReduced ? 'active' : 'reduced';
+    });
+  }, [osReducedMotion]);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.motion = reducedMotion ? 'reduce' : 'full';
+    }
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReducedMotion(mq.matches);
+    const update = () => setOsReducedMotion(mq.matches);
     mq.addEventListener('change', update);
     return () => mq.removeEventListener('change', update);
+  }, []);
+
+  const registerFrameTick = useCallback((cb: FrameTickCallback) => {
+    frameSubscribersRef.current.add(cb);
+    return () => {
+      frameSubscribersRef.current.delete(cb);
+    };
+  }, []);
+
+  const emitFrameTick = useCallback((dt: number, elapsed: number) => {
+    frameSubscribersRef.current.forEach((cb) => cb(dt, elapsed));
+  }, []);
+
+  const requestDemandRender = useCallback(() => {
+    frameSubscribersRef.current.forEach((cb) => cb(0, 0));
   }, []);
 
   // Lock document scroll & pause Lenis while mobile INDEX drawer is open
@@ -198,7 +257,7 @@ export function OrbitalStageProvider({ children }: { children: React.ReactNode }
       if (!reducedMotion && lenisRef.current) {
         lenisRef.current.scrollTo(targetEl, {
           offset,
-          duration: 1.1,
+          duration: 1.05,
           easing: (t) => 1 - Math.pow(1 - t, 3),
         });
       } else {
@@ -215,7 +274,7 @@ export function OrbitalStageProvider({ children }: { children: React.ReactNode }
   const returnToTop = useCallback(() => {
     if (!reducedMotion && lenisRef.current) {
       lenisRef.current.scrollTo(0, {
-        duration: 1.15,
+        duration: 1.1,
         easing: (t) => 1 - Math.pow(1 - t, 3),
       });
     } else {
@@ -232,6 +291,7 @@ export function OrbitalStageProvider({ children }: { children: React.ReactNode }
       activeStageMeta,
       scrolled,
       reducedMotion,
+      toggleReducedMotion,
       menuOpen,
       setMenuOpen,
       activeProjectId,
@@ -239,7 +299,13 @@ export function OrbitalStageProvider({ children }: { children: React.ReactNode }
       lenisRef,
       cameraProgressRef,
       scrollProgressRef,
+      scrollVelocityRef,
+      scrollTravelRef,
+      pointerRef,
       progressBarRef,
+      registerFrameTick,
+      emitFrameTick,
+      requestDemandRender,
       setActiveStageFromController: setActiveStage,
       setScrolledFromController: setScrolled,
       navigateTo,
@@ -250,8 +316,12 @@ export function OrbitalStageProvider({ children }: { children: React.ReactNode }
       activeStageMeta,
       scrolled,
       reducedMotion,
+      toggleReducedMotion,
       menuOpen,
       activeProjectId,
+      registerFrameTick,
+      emitFrameTick,
+      requestDemandRender,
       navigateTo,
       returnToTop,
     ],

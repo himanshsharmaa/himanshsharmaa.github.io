@@ -34,7 +34,7 @@ export function AboutSection() {
       <div className="orbital-frame">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* Left editorial identity thesis */}
-          <div className="lg:col-span-5" data-reveal>
+          <div className="lg:col-span-5 hero-copy-scrim rounded-sm py-2 pr-3" data-reveal>
             <StageEyebrow stageId="about" className="mb-5" />
             <h2
               id="about-heading"
@@ -53,14 +53,14 @@ export function AboutSection() {
 
             <div className="mt-8 pt-6 hairline-t grid grid-cols-2 gap-6 text-[0.875rem]">
               <div>
-                <span className="block font-telemetry text-[0.7rem] tracking-[0.12em] uppercase text-[var(--ink-muted)]">
+                <span className="block font-telemetry text-[0.75rem] tracking-[0.12em] uppercase text-[var(--ink-muted)]">
                   Education
                 </span>
                 <span className="mt-1 block text-[var(--ink-primary)] font-medium">B.Tech CSE · IKGPTU</span>
                 <span className="block text-[var(--ink-muted)] text-xs">Expected June 2027</span>
               </div>
               <div>
-                <span className="block font-telemetry text-[0.7rem] tracking-[0.12em] uppercase text-[var(--ink-muted)]">
+                <span className="block font-telemetry text-[0.75rem] tracking-[0.12em] uppercase text-[var(--ink-muted)]">
                   Focus Domain
                 </span>
                 <span className="mt-1 block text-[var(--ink-primary)] font-medium">AI Systems &amp; CV</span>
@@ -70,10 +70,11 @@ export function AboutSection() {
           </div>
 
           {/* Right numbered capabilities index — borderless hairline architecture */}
-          <div className="lg:col-span-7 flex flex-col" data-reveal>
+          <div className="lg:col-span-7 flex flex-col" data-reveal-group>
             {ENGINEERING_PILLARS.map((pillar, idx) => (
               <article
                 key={pillar.index}
+                data-reveal-item
                 className={`py-7 ${idx === 0 ? 'hairline-t' : ''} hairline-b grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-6 items-baseline`}
               >
                 <div className="sm:col-span-2">
