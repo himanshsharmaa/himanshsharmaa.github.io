@@ -80,3 +80,28 @@
   - **Mobile `390x844` Drawer & Fold:** Hero fits above fold (`heroScrollHeight: 844`, `lastMetricBottom: 808`), open drawer renders `position: fixed`, `backgroundColor: rgba(5, 7, 11, 0.97)`, `backdropFilter: blur(20px)`, `zIndex: 65`, scroll-locked, closes cleanly on `Escape` restoring trigger focus at preserved `scrollY: 780`, and closes/navigates cleanly on link click.
   - **Reduced Motion & No-WebGL Fallback:** `Stage 01 / 07 · Motion: Reduced` active under `prefers-reduced-motion: reduce`; `.cosmic-poster` rendered under `--disable-webgl --disable-webgl2` with zero page errors.
   - **Artifact Visual Captures & Video:** Stored under `<appDataDir>/brain/03cbd01a-10f3-4473-926b-9a6abab02b57/scratch/verify/` (including desktop `1920x1080`, `1440x900`, `1280x800`, `1024x768`, mobile `390x844`, `360x800`, open menu, no-WebGL poster, and recorded WebM wheel/navigation session).
+
+
+---
+
+## 6. Master Execution Pass — Living Particle Universe, Preloader & Motion QA (2026-12-03)
+
+### Implemented Upgrades
+1. **GSAP Ticker Time Unit & Lenis Smooth Scroll Fix (`src/components/ScrollMotionController.tsx`, `src/index.css`):**
+   - Fixed `deltaTime * 0.001` (GSAP passes milliseconds, not seconds), switched Lenis to frame-independent `lerp: 0.095` on the unified ticker, and scoped reduced-motion CSS (`html[data-motion='reduce']` / `html:not([data-motion='full'])`) so OS settings and footer overrides operate cleanly.
+2. **Real Readiness Manager & Cinematic Preloader (`src/context/OrbitalStageContext.tsx`, `src/components/OrbitalPreloader.tsx`):**
+   - Added real milestone telemetry (`shellMounted`, `fontsReady`, `sceneReady`, `scrollSynced`), `2200ms` hard timeout ceiling, immediate cached/reduced-motion bypass, seamless opacity reveal over the already-running WebGL canvas, and synchronized Hero reveal cascade (`[data-hero-enter]`).
+3. **Particle-First Seven-Stage Universe (`src/components/CosmicBackground.tsx`, `src/components/ParticleUniverse.tsx`):**
+   - Retired solid Hero/Horizon planets, opaque black-hole discs, and bright torus rings so the three-layer deterministic particle field (`1,500` distant stars, `1,400` flowing mid-depth dust particles, `85` near-field bokeh + constellation connections + curved flow threads) serves as the continuous visual centerpiece across Portal -> Neural Helix -> Orbital Wave -> Gravitational Vortex -> Constellation Lattice -> Radiant Zenith -> Dawn Horizon.
+4. **Editorial Entrances & Telemetry Contrast (`src/sections/*`, `src/components/*`):**
+   - Wired `[data-hero-enter]`, `[data-reveal]`, `[data-reveal-group]` / `[data-reveal-item]`, `[data-parallax]`, and project-switch transitions; raised sub-12px HTML telemetry labels to `0.75rem` and Formspree placeholders to solid `--ink-muted`.
+
+### Verified Results (Post-Final-Edit)
+- **TypeScript (`npx tsc --noEmit` & `--noUnusedLocals --noUnusedParameters`):** Exit `0`.
+- **Production Build (`npm run build`, Vite `6.4.3`):** Exit `0` (`dist/index.html` `2.50 kB`, `index.css` `33.26 kB`, `index.js` `113.25 kB`, vendor chunks).
+- **ESLint:** Not installed locally in `package.json` / `node_modules/.bin`.
+- **Google Chrome (`vite preview` `4173`, `1440x900`):** `0` console/page/network errors; preloader visible on cold load; cached reload `164ms`; stationary `2.2s` pixel diff `132,214` changed pixels (`10.2%`); slow/trackpad/fast/reverse wheel continuity (`112px -> 992px -> 4659px -> 8px`); all 7 stages `01/07..07/07` (`stuckInvisibleCount: 0`); `overflowX: false` & `textUnder12pxCount: 0` across `1920x1080`, `1440x900`, `1280x800`, `1024x768`, `390x844`, `360x800`; reduced-motion & `--disable-webgl` fallbacks passed.
+- **Brave Default Shields (`vite preview` `4173`, `1440x900`):** `0` console/page/network errors; stationary `2.2s` pixel diff `132,478` changed pixels (`10.22%`); physical wheel continuity (`114px -> 992px -> 4660px -> 7px`); all 7 stages & mobile checks passed.
+- **Dev Server (`http://localhost:5173/`):** HTTP `200`, stationary `1.6s` diff `113,698` pixels (`8.77%`), physical wheel `575px`, `0` errors.
+- **VS Code Integrated Browser:** **NOT VERIFIED** programmatically (`Code.exe` has no remote CDP debug port exposed on this host).
+- **Saved QA Artifacts (`docs/qa/orbital-final-2026-12-03/`):** `qa-report.json`, `orbital-archive-full-experience.webm` (`4,496,042` bytes), `00-preloader-1440x900.png`, `01-intro-1440x900.png`..`07-contact-1440x900.png`, `03-projects-ghost-1440x900.png`, `ambient-t0-1440x900.png`, `ambient-t2s-1440x900.png`, `hero-390x844.png`, `reduced-motion-1440x900.png`, `no-webgl-fallback-1440x900.png`.

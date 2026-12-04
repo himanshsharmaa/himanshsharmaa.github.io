@@ -71,3 +71,18 @@ User Wheel / Trackpad / Keyboard / Anchor Click
 - **Reverse Scroll Parity:** Scrolling `0 -> maxScroll -> 0` yields identical deterministic particle & camera coordinates at matching scrollY positions.
 - **Layout Refresh Safety:** `ResizeObserver` on `<main>`, `window` resize, and `document.fonts.ready` all recompute `measureBoundaries()` and call `ScrollTrigger.refresh()` cleanly with teardown cancellation guards.
 - **Reduced Motion Fallback:** When `prefers-reduced-motion: reduce` (OS or in-page toggle), Lenis destroys immediately, native scroll listener activates, `uTime` & `CursorLight` freeze/hide, and WebGL renders on-demand only when progress/project/viewport changes.
+
+---
+
+## 4. Final Runtime Diagnosis & Root-Cause Resolution (Post-Continuation Audit)
+
+1. **GSAP Ticker `deltaTime` Unit Correction (`ScrollMotionController.tsx`):**
+   - Verified directly in `node_modules/gsap/gsap-core.js` (`_delta = time - _self.time * 1000`): GSAP passes `deltaTime` in **milliseconds**, while `time` is in **seconds**.
+   - Dividing `deltaTime * 0.001` restored true frame-rate independent seconds (`dt`), fixing camera exponential smoothing (`1 - Math.exp(-dt * 9.0)`), velocity settle curves, and steady `elapsed` shader propagation.
+2. **Lenis Responsiveness & Manual Toggle Alignment (`ScrollMotionController.tsx`, `src/index.css`):**
+   - Switched Lenis to `lerp: 0.095` (with `respectReducedMotion: false` inside the gated `if (!reducedMotion)` branch so the explicit footer motion toggle works cleanly across OS preferences).
+   - Scoped reduced-motion CSS overrides to `html[data-motion='reduce']` alongside `html:not([data-motion='full'])`.
+3. **Editorial Reveal & Project Switch Transitions (`ScrollMotionController.tsx`, `HeroSection.tsx`, `ProjectsSection.tsx`, section groups):**
+   - Fixed `[data-reveal]` to animate both `opacity` and `y` (`ScrollTrigger` + immediate in-view check), added `[data-hero-enter]` stagger synchronized with `OrbitalPreloader` completion, `[data-reveal-group]` / `[data-reveal-item]` staggers across sections, and `activeProjectId` GSAP transition.
+4. **Real Readiness Initialization (`OrbitalStageContext.tsx`, `OrbitalPreloader.tsx`):**
+   - Synchronized real milestones (`shellMounted`, `fontsReady`, `sceneReady`, `scrollSynced`) with scroll locking while `!appReady` (`reducedMotion` skips preloader cleanly, `sessionStorage` bypasses dwell on cached returns, and `2200ms` hard safety ceiling prevents any hang).

@@ -5,21 +5,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        void: '#05070B',
-        abyss: '#080D15',
-        starlight: '#F3F6FA',
-        mist: '#B2C0CE',
-        muted: '#8D9FB0',
-        solar: '#D4AF7A',
-        ion: '#84CEEE',
+        void: '#050608',
+        hull: '#0B0D12',
+        ink: {
+          primary: '#F8FAFC',
+          secondary: '#94A3B8',
+          muted: '#8595AA',
+          hairline: '#475569',
+        },
       },
       fontFamily: {
-        display: ['Zodiak', 'Georgia', 'Times New Roman', 'serif'],
-        sans: ['Switzer', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
-        mono: ['IBM Plex Mono', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
-      },
-      maxWidth: {
-        editorial: '78rem',
+        display: ['"Space Grotesk"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
       },
     },
   },

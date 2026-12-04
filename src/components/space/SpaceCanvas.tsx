@@ -1,0 +1,125 @@
+import { Component, useEffect, useState, type ReactNode } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { Bloom, EffectComposer } from '@react-three/postprocessing';
+import * as THREE from 'three';
+import { CameraRig } from './CameraRig';
+import { EarthOrbit } from './EarthOrbit';
+import { MarsTrajectory } from './MarsTrajectory';
+import { NebulaBelt } from './NebulaBelt';
+import { SaturnSystem } from './SaturnSystem';
+import { Singularity } from './Singularity';
+import type { SpaceTelemetryRef } from './spaceState';
+
+interface SpaceCanvasProps {
+  telemetryRef: SpaceTelemetryRef;
+  reducedMotion: boolean;
+}
+
+class PostProcessingBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
+
+function detectWebGLSupport(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl'))
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function SpaceCanvas({ telemetryRef, reducedMotion }: SpaceCanvasProps) {
+  const [webglReady, setWebglReady] = useState<boolean>(true);
+  const [contextLost, setContextLost] = useState<boolean>(false);
+  const [enableBloom, setEnableBloom] = useState<boolean>(true);
+
+  useEffect(() => {
+    setWebglReady(detectWebGLSupport());
+    setEnableBloom(window.innerWidth >= 768);
+    const onResize = () => setEnableBloom(window.innerWidth >= 768);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  if (!webglReady || contextLost) {
+    return (
+      <div
+        aria-hidden="true"
+        data-space-fallback="true"
+        className="fixed inset-0 z-0 pointer-events-none bg-[#050608]"
+      >
+        <div
+          className="absolute inset-0 opacity-65"
+          style={{
+            background:
+              'radial-gradient(60% 50% at 76% 56%, rgba(148, 163, 184, 0.14), rgba(5, 6, 8, 0) 68%), radial-gradient(36% 36% at 24% 28%, rgba(226, 232, 240, 0.06), transparent 72%)',
+          }}
+        />
+        <div
+          className="absolute inset-0 opacity-30"
+          style={{
+            backgroundImage:
+              'radial-gradient(1px 1px at 14% 22%, #F8FAFC, transparent), radial-gradient(1px 1px at 38% 66%, #94A3B8, transparent), radial-gradient(1px 1px at 64% 18%, #F8FAFC, transparent), radial-gradient(1px 1px at 84% 48%, #E2E8F0, transparent), radial-gradient(1px 1px at 52% 84%, #94A3B8, transparent)',
+            backgroundSize: '360px 360px',
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="fixed inset-0 z-0 pointer-events-none bg-[#050608]"
+    >
+      <Canvas
+        dpr={[1, 1.5]}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        camera={{ fov: 42, near: 0.1, far: 250, position: [0, 0.22, 6.2] }}
+        onCreated={({ gl }) => {
+          gl.toneMapping = THREE.ACESFilmicToneMapping;
+          gl.toneMappingExposure = 1.05;
+          gl.domElement.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault();
+            setContextLost(true);
+          });
+        }}
+      >
+        <color attach="background" args={['#050608']} />
+        <ambientLight intensity={0.22} color="#CBD5E1" />
+        <directionalLight position={[-8, 4, 6]} intensity={1.1} color="#E2E8F0" />
+
+        <CameraRig telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
+        <NebulaBelt telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
+        <EarthOrbit reducedMotion={reducedMotion} />
+        <SaturnSystem telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
+        <MarsTrajectory telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
+        <Singularity telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
+
+        {enableBloom && (
+          <PostProcessingBoundary>
+            <EffectComposer multisampling={0}>
+              <Bloom luminanceThreshold={0.85} intensity={0.32} mipmapBlur />
+            </EffectComposer>
+          </PostProcessingBoundary>
+        )}
+      </Canvas>
+    </div>
+  );
+}

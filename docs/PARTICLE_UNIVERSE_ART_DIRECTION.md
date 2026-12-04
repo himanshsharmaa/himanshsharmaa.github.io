@@ -1,9 +1,9 @@
 # Particle Universe Art Direction — The Orbital Archive
 
 **Direction Spec (Single Line):**  
-`Flown world (+ Archive index) for Himansh Sharma — The Orbital Archive: A continuous scroll-driven three-layer cosmic particle current carries visitors smoothly across seven orbital chapters around a crescent world, project archive, and gravitational singularity. Ground #05070B, ink #F1F5F8, accents #91D8F2 (glacier blue) & #C6A77B (restrained champagne). Display Zodiak at 42-84px, body Switzer at 16-17px. Clock cubic-bezier(0.22, 1, 0.36, 1), ladder 160/280/440/1000ms.`
+`Flown particle-first observatory for Himansh Sharma — The Orbital Archive: A continuous scroll-driven three-layer cosmic particle universe with atmospheric shader curtains and orbital filaments carries visitors seamlessly across seven evolving chapters (Portal, Neural Helix, Orbital Wave Ribbon, Particle Vortex, Constellation Lattice, Zenith Drift, and Dawn Horizon). Ground #05070B, ink #F1F5F8, accents #91D8F2 (glacier blue) & #C6A77B (restrained champagne). Display Zodiak at 42-84px, body Switzer at 16-17px. Clock cubic-bezier(0.22, 1, 0.36, 1), ladder 160/280/440/1000ms.`
 
-**Status:** Phase 2 Specification (Grounded in Phase 0 Repository Audit & Phase 1 React Bits Component Study)  
+**Status:** Synchronized with Final Shipped Implementation  
 **Target:** `https://himanshsharma.me/` · Local: `http://localhost:5173/`
 
 ---
@@ -44,20 +44,21 @@ The particle field is the **connective atmospheric medium** of The Orbital Archi
 
 | Layer | Purpose | Desktop Count | Mobile Count | Point Size (Base) | Alpha Ceiling | Parallax / Depth Behavior |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Layer 1: Distant Starfield** | Spatial scale & deep perspective | `1,500` | `620` | `1.1 – 3.2 px` shader-clamped | `0.78` material multiplier | Deterministic far spherical shell; slow reversible scroll drift and near-imperceptible twinkle. |
-| **Layer 2: Mid-Depth Cosmic Dust** | Continuous orbital flow & chapter morphology | `1,400` | `520` | `1.6 – 7.6 px` shader-clamped | `0.68` material multiplier | Seeded curved orbital bands; transforms continuously across all 7 stages; subtly elongates under signed scroll velocity. |
-| **Layer 3: Near-Field Soft Bokeh** | Foreground parallax & spatial depth | `85` | `32` | `7.5 – 25 px` shader-clamped | `0.16` fragment ceiling | Peripheral particles with stronger parallax; wide soft falloff and a progressive fade through Stage 07. |
-| **Constellation Filaments** | Structural resonance (Stage 03/05) | `18` anchors, at most `9` links | `12` anchors, at most `6` links | `1 px` hairline | `0.035` Stage 05 alpha | Seeded single-neighbor links with short spans; no per-frame rebuild; rare, very low-contrast and lightly responsive to pointer proximity. |
-| **Orbital Flow Threads** | Chapter-specific current trails (Stage 02/03) | `8` ribbons | `5` ribbons | `1 px` hairline | `0.075` peak before stage weight | Fine curves with subdued baseline visibility; strongest in Thesis and Archive, reduced around Experience and Horizon. |
+| **Layer 1: Distant Starfield** | Spatial scale & deep perspective | `1,500` | `620` | `1.35 – 4.4 px` shader-clamped | `0.94` material multiplier (`0.85` frag clamp) | Deterministic far spherical shell; continuous slow ambient orbital drift, gentle twinkle, scroll parallax. |
+| **Layer 2: Mid-Depth Cosmic Dust** | Primary visible particle universe & 7-stage morphs | `1,400` | `520` | `2.3 – 10.5 px` shader-clamped | `0.92` material multiplier (`0.76` frag clamp) | Seeded curved orbital bands; fluid stationary curl wave + continuous Z flow; transforms continuously across 7 formations; elongates softly with signed scroll velocity. |
+| **Layer 3: Near-Field Soft Bokeh** | Foreground parallax & spatial depth | `85` | `32` | `10.0 – 30.0 px` shader-clamped | `0.26` fragment ceiling | Peripheral defocused bokeh with stronger corridor parallax (`4.1x` travel); soft Gaussian falloff fading cleanly toward Stage 07 Contact. |
+| **Constellation Filaments** | Structural resonance (Stage 03/05) | `48` anchors, up to `28` links | `28` anchors, up to `16` links | `1 px` hairline | `0.25` Stage 05 weight (`0.32` frag clamp) | Deterministic precomputed links (`1.7–3.6` units); ambient rotation, shimmer, pointer lift; no per-frame geometry rebuilds. |
+| **Orbital Flow Threads** | Flowing aurora-like cosmic trails | `8` ribbons (`36` segs each) | `5` ribbons (`36` segs each) | `1 px` hairline | `0.22` peak before taper (`0.32` frag clamp) | Undulating continuous sine ribbons bowing softly around pointer and gliding downward into Stage 07 horizon. |
 
 ---
 
 ## 4. Foreground vs. Background Separation
 
 To maintain **>= 4.5:1** contrast across every scroll stop while keeping the particle universe clearly alive in negative space:
-1. **Background (`z-0`):** Deep obsidian `#05070B` void shader, soft dithered `#07111E / #0C1825` nebula curtains, distant Layer 1 stars, Crescent Planet, Event Horizon Singularity.
-2. **Midground (`z-0` to `z-[1]`):** Layer 2 flowing dust, Layer 3 peripheral bokeh, sparse orbital threads & constellation links, plus `CursorLight` (`z-[1]`) radial silver-cyan glow (`248px` diameter, max `0.085` alpha) that subtly brightens nearby particles without obscuring UI.
-3. **Foreground (`z-10` to `z-[70]`):** Editorial typography (`Zodiak` / `Switzer`), hairline architectural ledgers, directional local scrims (`hero-copy-scrim`, `hero-metrics-scrim`) behind open-field copy, and elevated `#101C29` / `rgba(10, 18, 29, 0.78)` plates solely for high-density interactive containers (`ProjectVisualPlate`, active project details, `Recognition` featured milestone, `Contact` form).
+1. **Background (`z-0`):** Deep obsidian `#05070B` void shader with triangular screen-space dither, subtle Stage 07 dawn horizon atmospheric scatter (`uHorizonGlow`), soft nebula curtains (`#0C1825` -> muted `#28526E`), distant Layer 1 stars, and hairline coordinate guide (`opacity <= 0.075`).
+2. **Midground (`z-0` to `z-[1]`):** Layer 2 flowing dust, Layer 3 peripheral bokeh, curved orbital flow threads, sparse constellation connections, plus `CursorLight` (`z-[1]`, `268px` diameter, `0.13` core alpha) synced seamlessly with shader pointer attraction/glow.
+3. **Preloader (`z-[100]`):** `OrbitalPreloader.tsx` tracks genuine readiness milestones (`shellMounted`, `fontsReady`, `sceneReady`, `scrollSynced`), dissolving cleanly without restarting the running `CosmicBackground` below.
+4. **Foreground (`z-10` to `z-[70]`):** Editorial typography (`Zodiak` / `Switzer` / `IBM Plex Mono` `>= 12px`), hairline ledgers, soft directional scrims (`hero-copy-scrim`, `hero-metrics-scrim`), staggered GSAP transitions (`[data-hero-enter]`, `[data-reveal]`, `[data-reveal-group]`), and `#101C29` plates on dense containers.
 
 ---
 

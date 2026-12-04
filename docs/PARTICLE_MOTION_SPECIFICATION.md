@@ -1,8 +1,9 @@
 # Particle Motion Specification — The Orbital Archive
 
-**Status:** Phase 2 Specification  
+**Status:** Synchronized with Final Shipped Implementation (`v2.0`)  
 **Single Authoritative Scene:** `CosmicBackground.tsx` integrating `ParticleUniverse.tsx` (`THREE.BufferGeometry`, `THREE.Points`, `ShaderMaterial`, `THREE.LineSegments`)  
-**Single Scroll Source:** `OrbitalStageContext` + `ScrollMotionController` (`Lenis` + `GSAP ScrollTrigger`)
+**Single Scroll Source:** `OrbitalStageContext` + `ScrollMotionController` (`Lenis` `lerp: 0.095` + `GSAP` ticker `deltaTime * 0.001` + `ScrollTrigger`)
+**Initialization Manager:** `OrbitalStageContext` Readiness State + `OrbitalPreloader.tsx`
 
 ---
 
@@ -49,13 +50,13 @@ Each stage weight $w_i = \text{smoothBell}(uStage, i, \text{width})$ blends cont
 
 | Stage | Name | Camera Trajectory | Layer 1 (Stars) | Layer 2 (Cosmic Dust Flow) | Layer 3 (Near Bokeh) & Filaments |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **01** | **Hero / Origin** | Grazing dark crescent planet on open right (`[-1.45, 0.42, 8.5]`) | Calm deep field framing left typography | Gentle inward orbital halo spiraling loosely around the right-hand crescent (`x ≈ +4.5`) | Minimal peripheral bokeh (`0.65×`), subtle orbital current |
-| **02** | **About / Thesis** | Steep ascent over planetary limb (`[-2.05, 4.15, 7.2]`) | Parallax separation increases vertically | Dust currents stretch upward & diagonally into atmospheric laminar streams; soft nebula wisps lift | Flowing orbital threads become gently legible (`0.10` alpha) |
-| **03** | **Projects / Orbital Archive** | Lateral flyby (`[2.55, 1.48, 9.0]`) | Steady cosmic depth behind archive | Curved orbital ribbon sweeps around archive space; particles near active project focal vector subtly condense (`+18%` soft lift & color shift `#91D8F2 <-> #C6A77B`) | Orbital threads trace curved path; previous/next clicks glide smoothly via `uProjectFocus` damping |
-| **04** | **Experience / Gravitational Path** | Banking toward right-offset singularity (`[1.85, 0.55, 10.4]`) | Dimmed slightly behind left ledger (`0.78×`) | Dust enters controlled Keplerian spiral trajectory orbiting `blackHoleGroup` (`x ≈ +6.8`) without glowing ring glare | Bokeh clears left text lane; subtle gravitational shear |
-| **05** | **Skills / Constellation** | Pull-back into deep open space (`[0.25, -0.45, 16.2]`) | Field expands radially (`1.28×` spread) | Dust disperses gracefully into wide calm 3D lattice | **Sparse constellation connections** peak softly (`0.13` alpha) across structural nodes |
-| **06** | **Recognition / Drift** | High-altitude contemplative drift (`[-0.75, -0.55, 13.0]`) | Sparse, quiet luminance (`0.68×`) | Flow velocity slows (`0.42×`); particles soften into tranquil drift clusters | Constellation links fade; atmospheric calm |
-| **07** | **Contact / Horizon** | Downward pitch toward planetary dawn (`[-0.25, 0.85, 7.6]`) | Quiet upper sky above horizon | Dust glides downward and settles gently along the curved lower horizon arc (`y ≈ -3.2`) | Near-field bokeh gradually fades (`-> 0.0`) so contact form remains pristine |
+| **01** | **Hero / Origin** | Open balanced observatory frame (`[-1.15, 0.35, 8.6]`) + subtle idle orbit float | Calm deep field with slow spherical drift | Soft **Orbital Halo Portal** orbiting in open right space (`heroCenter [3.6, -0.15, -5.8]`) clearing Hero typography | Soft peripheral bokeh, subtle faint coordinate ring |
+| **02** | **About / Thesis** | Diagonal ascent through laminar depth (`[-1.85, 3.65, 7.6]`) | Vertical parallax & upward flow | Braided diagonal **Neural Helix** streams curving softly across midground | Flowing orbital filaments lift along diagonal trajectories |
+| **03** | **Projects / Orbital Archive** | Lateral orbital flyby (`[2.25, 1.35, 8.9]`) with project focus sway | Steady cosmic depth behind archive | Curved **Orbital Wave Ribbon** converging around `uProjectFocus` and tinting subtly (`#91D8F2 <-> #C6A77B <-> #CBD5DF`) | Flowing filaments trace active project transition |
+| **04** | **Experience / Gravitational Path** | Gentle right-offset bank (`[1.55, 0.5, 10.2]`) | Calm peripheral depth (`expLeftMask` protects ledger) | Pure particle **Keplerian Gravitational Vortex** (`bhCenter [5.4, 0.25, -7.2]`) rotating smoothly with zero opaque disc | Filaments bow gracefully beside spiral |
+| **05** | **Skills / Constellation** | Deep space pull-back (`[0.2, -0.35, 15.8]`, `FOV 50`) | Field opens radially (`1.44x`) | Wide open 3D lattice suspended calmly across depth | **Constellation Filaments** (`48` anchors / up to `28` links) glow subtly (`0.25` weight) |
+| **06** | **Recognition / Drift** | Elevated serene drift (`[-0.65, -0.4, 12.8]`) | Soft ambient twinkle (`0.88x`) | Radiant tranquil crystalline suspension with calm zenith uplift | Constellation fades smoothly; serene open depth |
+| **07** | **Contact / Horizon** | Downward serene pitch toward lower rim (`[-0.2, 0.72, 7.8]`) | Dark upper star sky above links/form | **Dawn Horizon Wave** (`y ≈ -5.95 + 0.022x²`) settling softly beneath contact ledger & form alongside lower horizon atmospheric scatter | Near bokeh fades out cleanly (`-> 0.0`) leaving Contact controls pristine |
 
 ---
 
@@ -70,9 +71,10 @@ Each stage weight $w_i = \text{smoothBell}(uStage, i, \text{width})$ blends cont
 
 ## 6. Performance & Accessibility Budgets
 
-- **Particle Counts:**
-  - Desktop (`width >= 768`): `~2,572` points total (`1,350` distant + `1,150` mid-dust + `72` near bokeh) + `~65` constellation segments + `18` thin flow ribbons.
-  - Mobile (`width < 768`) / Reduced GPU tier: `~1,026` points total (`560` + `440` + `26`) + `~32` constellation segments + `10` ribbons.
+- **Actual Counts Uploaded Once (`isNarrow` < 768px vs Desktop):**
+  - Desktop: `1,500` starfield + `1,400` cosmic dust + `85` near bokeh = `2,985` points + `<= 28` constellation segments + `8` threads (`288` segments).
+  - Mobile (`width < 768`): `620` starfield + `520` cosmic dust + `32` near bokeh = `1,172` points + `<= 16` constellation segments + `5` threads (`180` segments).
+- **Additive Blending Alpha Fix:** Hardware `THREE.AdditiveBlending` multiplies `gl_FragColor.rgb * gl_FragColor.a`; shaders output linear un-premultiplied `vec4(col, alpha)` cleanly without squaring transparency.
 - **Adaptive Quality Guard:** Rolling 60-frame timing check steps DPR down (`1.5 -> 1.15 -> 1.0`) if average frame time exceeds `24ms`.
 - **Visibility & Reduced Motion:**
   - `document.hidden === true`: skips rendering and delta accumulation cleanly.
