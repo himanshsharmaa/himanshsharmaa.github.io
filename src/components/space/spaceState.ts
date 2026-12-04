@@ -5,6 +5,7 @@ export interface SpaceTelemetryState {
   pointerX: number;
   pointerY: number;
   hoveredProjectIndex: number | null;
+  fogDensity: number;
 }
 
 export type SpaceTelemetryRef = MutableRefObject<SpaceTelemetryState>;

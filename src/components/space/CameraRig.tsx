@@ -1,17 +1,42 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { SECTORS } from '@/data/portfolio';
 import type { SpaceTelemetryRef } from './spaceState';
 
 interface CameraRigProps {
   telemetryRef: SpaceTelemetryRef;
   reducedMotion: boolean;
+  irisStarted: boolean;
 }
 
-export function CameraRig({ telemetryRef, reducedMotion }: CameraRigProps) {
-  const { camera } = useThree();
-  const smoothedPos = useRef(new THREE.Vector3(0, 0.25, 6.2));
+const SECTOR_ANCHORS = SECTORS.map((s) => s.progress);
+
+function computeTransitFogDensity(progress: number): number {
+  let minDist = 1;
+  for (let i = 0; i < SECTOR_ANCHORS.length; i++) {
+    const d = Math.abs(progress - SECTOR_ANCHORS[i]);
+    if (d < minDist) minDist = d;
+  }
+  // Smooth bell from 0.012 at sector anchors up to 0.022 mid-flight between sectors
+  const normalized = THREE.MathUtils.clamp(minDist / 0.125, 0, 1);
+  const breath = Math.sin((normalized * Math.PI) / 2);
+  return 0.012 + breath * 0.01;
+}
+
+export function CameraRig({ telemetryRef, reducedMotion, irisStarted }: CameraRigProps) {
+  const { camera, scene } = useThree();
+
+  const introZOffset = useRef(reducedMotion ? 0 : 1.2);
+  const smoothedParallax = useRef({ x: 0, y: 0 });
+  const smoothedPos = useRef(new THREE.Vector3(0, 0.25, 6.2 + (reducedMotion ? 0 : 1.2)));
   const smoothedLook = useRef(new THREE.Vector3(0.65, -0.08, 0));
+
+  useEffect(() => {
+    if (reducedMotion) {
+      introZOffset.current = 0;
+    }
+  }, [reducedMotion]);
 
   const { posCurve, lookCurve } = useMemo(() => {
     const posPoints = [
@@ -40,23 +65,64 @@ export function CameraRig({ telemetryRef, reducedMotion }: CameraRigProps) {
   const targetLook = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((_, delta) => {
+    const safeDelta = Math.min(delta, 0.1);
     const p = THREE.MathUtils.clamp(telemetryRef.current.scrollProgress, 0, 1);
     posCurve.getPointAt(p, targetPos);
     lookCurve.getPointAt(p, targetLook);
 
     if (!reducedMotion) {
-      targetPos.x += telemetryRef.current.pointerX * 0.26;
-      targetPos.y += telemetryRef.current.pointerY * 0.16;
-      smoothedPos.current.x = THREE.MathUtils.damp(smoothedPos.current.x, targetPos.x, 4.8, delta);
-      smoothedPos.current.y = THREE.MathUtils.damp(smoothedPos.current.y, targetPos.y, 4.8, delta);
-      smoothedPos.current.z = THREE.MathUtils.damp(smoothedPos.current.z, targetPos.z, 4.8, delta);
+      // Intro Z settle: glide +1.2 units back into Sector 01 framing when iris opens
+      if (irisStarted) {
+        introZOffset.current = THREE.MathUtils.damp(introZOffset.current, 0, 3.0, safeDelta);
+      }
 
-      smoothedLook.current.x = THREE.MathUtils.damp(smoothedLook.current.x, targetLook.x, 5.2, delta);
-      smoothedLook.current.y = THREE.MathUtils.damp(smoothedLook.current.y, targetLook.y, 5.2, delta);
-      smoothedLook.current.z = THREE.MathUtils.damp(smoothedLook.current.z, targetLook.z, 5.2, delta);
+      // Pointer parallax smoothed independently at lambda = 3.0
+      smoothedParallax.current.x = THREE.MathUtils.damp(
+        smoothedParallax.current.x,
+        telemetryRef.current.pointerX * 0.26,
+        3.0,
+        safeDelta
+      );
+      smoothedParallax.current.y = THREE.MathUtils.damp(
+        smoothedParallax.current.y,
+        telemetryRef.current.pointerY * 0.16,
+        3.0,
+        safeDelta
+      );
+
+      targetPos.x += smoothedParallax.current.x;
+      targetPos.y += smoothedParallax.current.y;
+      targetPos.z += introZOffset.current;
+
+      // Frame-rate independent damping for spline position (lambda = 4.2) & lookAt (lambda = 5.0)
+      smoothedPos.current.x = THREE.MathUtils.damp(smoothedPos.current.x, targetPos.x, 4.2, safeDelta);
+      smoothedPos.current.y = THREE.MathUtils.damp(smoothedPos.current.y, targetPos.y, 4.2, safeDelta);
+      smoothedPos.current.z = THREE.MathUtils.damp(smoothedPos.current.z, targetPos.z, 4.2, safeDelta);
+
+      smoothedLook.current.x = THREE.MathUtils.damp(smoothedLook.current.x, targetLook.x, 5.0, safeDelta);
+      smoothedLook.current.y = THREE.MathUtils.damp(smoothedLook.current.y, targetLook.y, 5.0, safeDelta);
+      smoothedLook.current.z = THREE.MathUtils.damp(smoothedLook.current.z, targetLook.z, 5.0, safeDelta);
+
+      // Modulate scene FogExp2 density smoothly during inter-sector transitions (0.012 -> 0.022)
+      const targetDensity = computeTransitFogDensity(p);
+      const nextDensity = THREE.MathUtils.damp(
+        telemetryRef.current.fogDensity,
+        targetDensity,
+        4.0,
+        safeDelta
+      );
+      telemetryRef.current.fogDensity = nextDensity;
+      if (scene.fog instanceof THREE.FogExp2) {
+        scene.fog.density = nextDensity;
+      }
     } else {
+      introZOffset.current = 0;
       smoothedPos.current.copy(targetPos);
       smoothedLook.current.copy(targetLook);
+      telemetryRef.current.fogDensity = 0.012;
+      if (scene.fog instanceof THREE.FogExp2) {
+        scene.fog.density = 0.012;
+      }
     }
 
     camera.position.copy(smoothedPos.current);

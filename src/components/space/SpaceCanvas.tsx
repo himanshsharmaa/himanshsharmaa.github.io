@@ -1,4 +1,4 @@
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import { Component, Suspense, useDeferredValue, useEffect, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
@@ -13,6 +13,10 @@ import type { SpaceTelemetryRef } from './spaceState';
 interface SpaceCanvasProps {
   telemetryRef: SpaceTelemetryRef;
   reducedMotion: boolean;
+  irisStarted: boolean;
+  mountSecondary: boolean;
+  onCanvasReady: () => void;
+  onWebGLStatus: (supported: boolean) => void;
 }
 
 class PostProcessingBoundary extends Component<
@@ -44,18 +48,31 @@ function detectWebGLSupport(): boolean {
   }
 }
 
-export function SpaceCanvas({ telemetryRef, reducedMotion }: SpaceCanvasProps) {
+export function SpaceCanvas({
+  telemetryRef,
+  reducedMotion,
+  irisStarted,
+  mountSecondary,
+  onCanvasReady,
+  onWebGLStatus,
+}: SpaceCanvasProps) {
   const [webglReady, setWebglReady] = useState<boolean>(true);
   const [contextLost, setContextLost] = useState<boolean>(false);
   const [enableBloom, setEnableBloom] = useState<boolean>(true);
+  const deferredSecondary = useDeferredValue(mountSecondary);
 
   useEffect(() => {
-    setWebglReady(detectWebGLSupport());
+    const supported = detectWebGLSupport();
+    setWebglReady(supported);
+    onWebGLStatus(supported);
+    if (!supported) {
+      onCanvasReady();
+    }
     setEnableBloom(window.innerWidth >= 768);
     const onResize = () => setEnableBloom(window.innerWidth >= 768);
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
-  }, []);
+  }, [onCanvasReady, onWebGLStatus]);
 
   if (!webglReady || contextLost) {
     return (
@@ -91,7 +108,7 @@ export function SpaceCanvas({ telemetryRef, reducedMotion }: SpaceCanvasProps) {
       <Canvas
         dpr={[1, 1.5]}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
-        camera={{ fov: 42, near: 0.1, far: 250, position: [0, 0.22, 6.2] }}
+        camera={{ fov: 42, near: 0.1, far: 250, position: [0, 0.25, 7.4] }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
           gl.toneMappingExposure = 1.05;
@@ -99,18 +116,34 @@ export function SpaceCanvas({ telemetryRef, reducedMotion }: SpaceCanvasProps) {
             e.preventDefault();
             setContextLost(true);
           });
+          onCanvasReady();
         }}
       >
         <color attach="background" args={['#050608']} />
+        <fogExp2 attach="fog" args={['#050608', 0.012]} />
         <ambientLight intensity={0.22} color="#CBD5E1" />
         <directionalLight position={[-8, 4, 6]} intensity={1.1} color="#E2E8F0" />
 
-        <CameraRig telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
-        <NebulaBelt telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
-        <EarthOrbit reducedMotion={reducedMotion} />
-        <SaturnSystem telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
-        <MarsTrajectory telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
-        <Singularity telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
+        <CameraRig
+          telemetryRef={telemetryRef}
+          reducedMotion={reducedMotion}
+          irisStarted={irisStarted}
+        />
+
+        {/* Phase 1: Immediate Earth Orbit for Sector 01 opening frame */}
+        <Suspense fallback={null}>
+          <EarthOrbit telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
+        </Suspense>
+
+        {/* Phase 2: Deferred distant 2K planetary & starfield textures after opening frame */}
+        {deferredSecondary && (
+          <Suspense fallback={null}>
+            <NebulaBelt telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
+            <SaturnSystem telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
+            <MarsTrajectory telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
+            <Singularity telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
+          </Suspense>
+        )}
 
         {enableBloom && (
           <PostProcessingBoundary>
