@@ -69,7 +69,7 @@ const EARTH_FRAGMENT = /* glsl */ `
     vec3 litDay = dayColor * (0.04 + 1.02 * sunFactor);
     vec3 darkSide = vec3(0.002, 0.003, 0.006);
     vec3 color = mix(darkSide, litDay, sunFactor);
-    color += nightLights * (1.0 - sunFactor) * 1.45;
+    color += nightLights * (1.0 - sunFactor) * 1.95;
 
     // Crisp atmospheric silver-slate limb glow on sunlit edge
     float rim = pow(1.0 - abs(dot(normalize(vViewNormal), vec3(0.0, 0.0, 1.0))), 3.4);
@@ -215,8 +215,8 @@ export function EarthOrbit({ reducedMotion }: EarthOrbitProps) {
 
   return (
     <group position={[3.06, -0.46, -0.45]}>
-      {/* Earth Globe tilted to match Sector 01 terminator view */}
-      <mesh ref={planetRef} rotation={[0.24, 1.48, -0.2]}>
+      {/* Earth Globe tilted so sunlit crescent hugs left limb and European/Middle-East city lights glow in right night side */}
+      <mesh ref={planetRef} rotation={[0.28, -0.18, -0.18]}>
         <sphereGeometry args={[2.52, 72, 72]} />
         <shaderMaterial
           uniforms={earthUniforms}
@@ -226,7 +226,7 @@ export function EarthOrbit({ reducedMotion }: EarthOrbitProps) {
       </mesh>
 
       {/* Atmospheric Cloud Shell */}
-      <mesh ref={cloudsRef} rotation={[0.24, 1.52, -0.2]}>
+      <mesh ref={cloudsRef} rotation={[0.28, -0.14, -0.18]}>
         <sphereGeometry args={[2.542, 64, 64]} />
         <shaderMaterial
           uniforms={cloudUniforms}

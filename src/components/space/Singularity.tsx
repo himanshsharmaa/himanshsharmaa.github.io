@@ -1,9 +1,10 @@
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { SHADER_SIMPLEX_NOISE } from './spaceState';
+import { SHADER_SIMPLEX_NOISE, type SpaceTelemetryRef } from './spaceState';
 
 interface SingularityProps {
+  telemetryRef: SpaceTelemetryRef;
   reducedMotion: boolean;
 }
 
@@ -17,6 +18,7 @@ const SINGULARITY_VERTEX = /* glsl */ `
 
 const SINGULARITY_FRAGMENT = /* glsl */ `
   uniform float uTime;
+  uniform float uVisibility;
   varying vec2 vUv;
 
   ${SHADER_SIMPLEX_NOISE}
@@ -26,10 +28,7 @@ const SINGULARITY_FRAGMENT = /* glsl */ `
     float r = length(p);
     float angle = atan(p.y, p.x);
 
-    // Event horizon void at core
     float horizon = smoothstep(0.22, 0.255, r);
-
-    // Gravitational Einstein ring + subtly squashed orbital disc
     vec2 discCoord = vec2(p.x, p.y * 2.35);
     float discRadius = length(discCoord);
     float ringBand = exp(-pow((r - 0.34) * 9.0, 2.0));
@@ -46,18 +45,28 @@ const SINGULARITY_FRAGMENT = /* glsl */ `
     float outerFade = smoothstep(0.98, 0.34, r);
 
     vec3 col = mix(vec3(0.28, 0.33, 0.41), vec3(0.89, 0.91, 0.94), clamp(ringBand + detail * 0.4, 0.0, 1.0));
-    float alpha = intensity * outerFade * 0.62;
+    float alpha = intensity * outerFade * 0.62 * uVisibility;
 
     gl_FragColor = vec4(col * (0.9 + ringBand * 0.25), alpha);
   }
 `;
 
-export function Singularity({ reducedMotion }: SingularityProps) {
+export function Singularity({ telemetryRef, reducedMotion }: SingularityProps) {
+  const groupRef = useRef<THREE.Group>(null);
   const planeRef = useRef<THREE.Mesh>(null);
   const { camera } = useThree();
-  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uVisibility: { value: 0 } }), []);
 
   useFrame(({ clock }) => {
+    const p = telemetryRef.current.scrollProgress;
+    // Fade Singularity halo exclusively inside Sector 05 approach (p >= 0.78)
+    const vis = THREE.MathUtils.smoothstep(p, 0.78, 0.91);
+    uniforms.uVisibility.value = vis;
+    if (groupRef.current) {
+      groupRef.current.visible = vis > 0.01;
+    }
+    if (vis <= 0.01) return;
+
     if (!reducedMotion) {
       uniforms.uTime.value = clock.getElapsedTime();
     }
@@ -67,14 +76,12 @@ export function Singularity({ reducedMotion }: SingularityProps) {
   });
 
   return (
-    <group position={[0, 0, -76]}>
-      {/* Obsidian Event Horizon Core */}
+    <group ref={groupRef} position={[0, 0, -76]}>
       <mesh>
         <sphereGeometry args={[1.18, 48, 48]} />
         <meshBasicMaterial color="#050608" />
       </mesh>
 
-      {/* Procedural Billboarded Accretion & Einstein Halo */}
       <mesh ref={planeRef}>
         <planeGeometry args={[11.5, 11.5]} />
         <shaderMaterial

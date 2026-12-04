@@ -136,23 +136,23 @@ export function ProjectsGrid({ telemetryRef }: ProjectsGridProps) {
     <section
       id="saturn"
       data-sector-index="2"
-      className="relative min-h-[115vh] flex items-center py-28 px-6 sm:px-10 lg:pl-20 xl:pl-28"
+      className="relative min-h-[115vh] flex items-center pt-28 pb-32 px-6 sm:px-10 lg:pl-20 xl:pl-28"
     >
       <div className="max-w-6xl mx-auto w-full">
         {/* Leave right 32% clear on desktop so 26.7deg Saturn stays visible just like sector-03.png */}
         <div className="lg:w-[68%] xl:w-[66%]">
-          <div className="mb-7">
-            <div className="inline-block border border-white/15 rounded-sm px-2.5 py-1 tabular-mono text-xs text-[#94A3B8] mb-3">
+          <div className="mb-5">
+            <div className="inline-block border border-white/15 rounded-sm px-2.5 py-0.5 tabular-mono text-xs text-[#94A3B8] mb-2">
               SELECTED WORK (4)
             </div>
-            <h2 className="display-title font-semibold text-4xl sm:text-5xl text-[#F8FAFC] tracking-tight">
+            <h2 className="display-title font-semibold text-3xl sm:text-5xl text-[#F8FAFC] tracking-tight">
               PROJECTS
             </h2>
           </div>
 
           <div
             onMouseMove={handleMouseMove}
-            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+            className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
           >
             {PROJECTS.map((project, idx) => (
               <article
@@ -169,24 +169,24 @@ export function ProjectsGrid({ telemetryRef }: ProjectsGridProps) {
                 onBlur={() => {
                   telemetryRef.current.hoveredProjectIndex = null;
                 }}
-                className="spotlight-card rounded-md p-5 flex flex-col justify-between gap-4"
+                className="spotlight-card rounded-md p-4 sm:p-5 flex flex-col justify-between gap-3"
               >
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="font-display font-medium text-xl text-[#F8FAFC]">
+                    <h3 className="font-display font-medium text-lg sm:text-xl text-[#F8FAFC]">
                       {project.name}
                     </h3>
-                    <span className="tabular-mono text-xs text-[#94A3B8] text-right">
+                    <span className="tabular-mono text-[11px] text-[#94A3B8] text-right">
                       {project.tagline}
                     </span>
                   </div>
 
-                  <div className="mt-4 flex items-start justify-between gap-3">
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="tabular-mono text-xs text-[#8595AA]">
+                  <div className="mt-3 flex items-start justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="tabular-mono text-[11px] text-[#8595AA]">
                         PROBLEM / SOLUTION / IMPACT
                       </div>
-                      <p className="text-[13.5px] leading-[1.55] text-[#94A3B8]">
+                      <p className="text-[13px] leading-[1.45] text-[#94A3B8]">
                         {project.solution} <span className="text-[#F8FAFC]">{project.impact}</span>
                       </p>
                     </div>
@@ -194,12 +194,12 @@ export function ProjectsGrid({ telemetryRef }: ProjectsGridProps) {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
+                <div className="pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-x-2 gap-y-1">
                     {project.tags.slice(0, 3).map((tag) => (
                       <span
                         key={tag}
-                        className="tabular-mono text-xs text-[#94A3B8]"
+                        className="tabular-mono text-[11px] text-[#94A3B8]"
                       >
                         [ {tag} ]
                       </span>

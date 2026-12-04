@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { SHADER_SIMPLEX_NOISE } from './spaceState';
+import { SHADER_SIMPLEX_NOISE, type SpaceTelemetryRef } from './spaceState';
 import { useSafeTexture } from './useSafeTexture';
 
 interface MarsTrajectoryProps {
+  telemetryRef: SpaceTelemetryRef;
   reducedMotion: boolean;
 }
 
@@ -26,6 +27,7 @@ const MARS_VERTEX = /* glsl */ `
 const MARS_FRAGMENT = /* glsl */ `
   uniform sampler2D uMarsMap;
   uniform float uHasMars;
+  uniform float uVisibility;
   uniform vec3 uSunDir;
 
   varying vec2 vUv;
@@ -44,22 +46,23 @@ const MARS_FRAGMENT = /* glsl */ `
       surf = mix(vec3(0.28, 0.20, 0.18), vec3(0.56, 0.42, 0.36), terrain * 0.5 + 0.5);
     }
 
-    // Desaturated rust-slate aesthetic matching restrained monochrome palette
+    // Restrained desaturated rust-slate aesthetic
     float luma = dot(surf, vec3(0.299, 0.587, 0.114));
-    vec3 slateMars = mix(vec3(luma) * vec3(0.95, 0.90, 0.92), surf, 0.34);
+    vec3 slateMars = mix(vec3(luma) * vec3(0.95, 0.90, 0.92), surf, 0.24);
 
     float ndl = dot(normalize(vWorldNormal), normalize(uSunDir));
     float light = smoothstep(-0.22, 0.65, ndl);
-    vec3 color = slateMars * (0.05 + 0.96 * light);
+    vec3 color = slateMars * (0.04 + 0.95 * light);
 
     float rim = pow(1.0 - abs(dot(normalize(vViewNormal), vec3(0.0, 0.0, 1.0))), 3.5);
     color += vec3(0.68, 0.72, 0.78) * rim * 0.22 * light;
 
-    gl_FragColor = vec4(color, 1.0);
+    gl_FragColor = vec4(color, uVisibility);
   }
 `;
 
-export function MarsTrajectory({ reducedMotion }: MarsTrajectoryProps) {
+export function MarsTrajectory({ telemetryRef, reducedMotion }: MarsTrajectoryProps) {
+  const groupRef = useRef<THREE.Group>(null);
   const marsRef = useRef<THREE.Mesh>(null);
   const marsMap = useSafeTexture('/textures/mars.jpg', { srgb: true });
 
@@ -75,6 +78,7 @@ export function MarsTrajectory({ reducedMotion }: MarsTrajectoryProps) {
     () => ({
       uMarsMap: { value: fallbackTex as THREE.Texture },
       uHasMars: { value: 0 },
+      uVisibility: { value: 0 },
       uSunDir: { value: sunDirection },
     }),
     [fallbackTex, sunDirection]
@@ -87,17 +91,17 @@ export function MarsTrajectory({ reducedMotion }: MarsTrajectoryProps) {
 
   const trajectoryLine = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-4.4, -1.6, -42.5),
+      new THREE.Vector3(-4.6, -1.6, -42.5),
       new THREE.Vector3(-2.6, -0.35, -49.2),
-      new THREE.Vector3(0.8, 0.7, -54.0),
-      new THREE.Vector3(3.6, 1.1, -58.5),
+      new THREE.Vector3(0.4, 0.55, -53.8),
+      new THREE.Vector3(3.4, 0.95, -58.5),
     ]);
     const pts = curve.getPoints(96);
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
     const mat = new THREE.LineBasicMaterial({
       color: '#94A3B8',
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.42,
     });
     return new THREE.Line(geo, mat);
   }, []);
@@ -111,18 +115,28 @@ export function MarsTrajectory({ reducedMotion }: MarsTrajectoryProps) {
   }, [trajectoryLine, fallbackTex]);
 
   useFrame((_, delta) => {
-    if (reducedMotion || !marsRef.current) return;
-    marsRef.current.rotation.y += delta * 0.028;
+    const p = telemetryRef.current.scrollProgress;
+    // Isolate Mars + Trajectory cleanly to Sector 04 band (p ~ 0.55..0.90)
+    const vis = THREE.MathUtils.smoothstep(p, 0.54, 0.66) * (1 - THREE.MathUtils.smoothstep(p, 0.82, 0.92));
+    uniforms.uVisibility.value = vis;
+    (trajectoryLine.material as THREE.LineBasicMaterial).opacity = 0.42 * vis;
+
+    if (groupRef.current) {
+      groupRef.current.visible = vis > 0.01;
+    }
+    if (vis <= 0.01 || reducedMotion || !marsRef.current) return;
+    marsRef.current.rotation.y += delta * 0.025;
   });
 
   return (
-    <group>
+    <group ref={groupRef}>
       <mesh ref={marsRef} position={[-2.6, -0.35, -49.2]} rotation={[0.14, 0, -0.18]}>
         <sphereGeometry args={[1.38, 64, 64]} />
         <shaderMaterial
           uniforms={uniforms}
           vertexShader={MARS_VERTEX}
           fragmentShader={MARS_FRAGMENT}
+          transparent
         />
       </mesh>
       <primitive object={trajectoryLine} />

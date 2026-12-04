@@ -15,7 +15,7 @@ export function HeroSection({ onJumpSector }: HeroSectionProps) {
       className="relative min-h-[108vh] flex items-center pt-24 pb-28 px-6 sm:px-10 lg:pl-20 xl:pl-28"
     >
       <div className="max-w-6xl mx-auto w-full">
-        <div className="max-w-xl">
+        <div className="max-w-[490px]">
           <div className="tabular-mono text-xs uppercase text-[#94A3B8] mb-5">
             SECTOR 01 // LEO 408 KM
           </div>

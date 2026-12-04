@@ -58,9 +58,9 @@ export function TelemetryRail({
       {/* Bottom 5-sector horizontal scrubber matching Sector 03 reference */}
       <nav
         aria-label="Orbital sector scrubber"
-        className="fixed bottom-4 inset-x-0 z-30 px-3 flex justify-center pointer-events-none"
+        className="fixed bottom-4 inset-x-0 z-30 px-2 sm:px-3 flex justify-center pointer-events-none"
       >
-        <div className="pointer-events-auto hull-glass rounded-full px-3.5 sm:px-6 py-2 flex items-center gap-2 sm:gap-4 max-w-full overflow-x-auto no-scrollbar">
+        <div className="pointer-events-auto hull-glass rounded-full px-3 sm:px-6 py-2 flex items-center gap-2 sm:gap-4 max-w-full overflow-x-auto no-scrollbar">
           {SECTORS.map((sector, idx) => {
             const isActive = idx === activeSector;
             return (
@@ -68,8 +68,9 @@ export function TelemetryRail({
                 <button
                   type="button"
                   onClick={() => onJumpSector(sector.anchorId)}
+                  aria-label={`${sector.code} ${sector.label}`}
                   aria-current={isActive ? 'step' : undefined}
-                  className={`relative pb-1 tabular-mono text-xs transition-colors whitespace-nowrap ${
+                  className={`relative pb-1 tabular-mono text-[10px] sm:text-xs transition-colors whitespace-nowrap ${
                     isActive ? 'text-[#F8FAFC]' : 'text-[#8595AA] hover:text-[#F8FAFC]'
                   }`}
                 >

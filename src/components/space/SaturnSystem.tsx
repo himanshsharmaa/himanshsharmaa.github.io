@@ -9,7 +9,7 @@ interface SaturnSystemProps {
   reducedMotion: boolean;
 }
 
-const SATURN_CENTER = new THREE.Vector3(2.35, 0.05, -33.2);
+const SATURN_CENTER = new THREE.Vector3(2.68, 0.1, -33.2);
 const RING_INNER = 1.38;
 const RING_OUTER = 2.48;
 
@@ -29,6 +29,7 @@ const SATURN_VERTEX = /* glsl */ `
 const SATURN_FRAGMENT = /* glsl */ `
   uniform sampler2D uSaturnMap;
   uniform float uHasMap;
+  uniform float uVisibility;
   uniform vec3 uSunDir;
 
   varying vec2 vUv;
@@ -46,15 +47,14 @@ const SATURN_FRAGMENT = /* glsl */ `
       baseColor = mix(vec3(0.42, 0.44, 0.48), vec3(0.76, 0.77, 0.78), bands);
     }
 
-    // Desaturate into restrained silver-champagne slate tone
     float luma = dot(baseColor, vec3(0.299, 0.587, 0.114));
-    vec3 muted = mix(vec3(luma) * vec3(0.96, 0.98, 1.02), baseColor, 0.35);
+    vec3 muted = mix(vec3(luma) * vec3(0.94, 0.97, 1.02), baseColor, 0.28);
 
     float ndl = dot(normalize(vWorldNormal), normalize(uSunDir));
     float light = smoothstep(-0.2, 0.65, ndl);
-    vec3 finalColor = muted * (0.06 + 1.02 * light);
+    vec3 finalColor = muted * (0.04 + 0.98 * light);
 
-    gl_FragColor = vec4(finalColor, 1.0);
+    gl_FragColor = vec4(finalColor, uVisibility);
   }
 `;
 
@@ -73,6 +73,7 @@ const RING_VERTEX = /* glsl */ `
 const RING_FRAGMENT = /* glsl */ `
   uniform sampler2D uRingMap;
   uniform float uHasRing;
+  uniform float uVisibility;
   uniform vec3 uSunDir;
   uniform vec3 uPlanetCenter;
   uniform float uPlanetRadius;
@@ -97,11 +98,9 @@ const RING_FRAGMENT = /* glsl */ `
       alpha = cassini * smoothstep(0.0, 0.08, r) * smoothstep(1.0, 0.88, r) * 0.78;
     }
 
-    // Monochrome desaturation preserving crisp ring contrast
     float luma = dot(ringColor, vec3(0.299, 0.587, 0.114));
-    ringColor = mix(vec3(luma) * vec3(0.92, 0.96, 1.02), ringColor, 0.25);
+    ringColor = mix(vec3(luma) * vec3(0.92, 0.96, 1.02), ringColor, 0.22);
 
-    // Analytic ray-sphere shadow cast by Saturn onto ring plane
     vec3 oc = vWorldPos - uPlanetCenter;
     vec3 d = normalize(uSunDir);
     float t = dot(-oc, d);
@@ -111,12 +110,13 @@ const RING_FRAGMENT = /* glsl */ `
       shadow = smoothstep(uPlanetRadius * 0.94, uPlanetRadius * 1.04, sqrt(max(b2, 0.0)));
     }
 
-    vec3 shaded = ringColor * (0.09 + 0.92 * shadow);
-    gl_FragColor = vec4(shaded, alpha * 0.88);
+    vec3 shaded = ringColor * (0.08 + 0.94 * shadow);
+    gl_FragColor = vec4(shaded, alpha * 0.9 * uVisibility);
   }
 `;
 
 export function SaturnSystem({ telemetryRef, reducedMotion }: SaturnSystemProps) {
+  const groupRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Mesh>(null);
   const saturnMap = useSafeTexture('/textures/saturn.jpg', { srgb: true });
   const ringMap = useSafeTexture('/textures/saturn_ring.png', { srgb: true, wrapClamp: true });
@@ -135,6 +135,7 @@ export function SaturnSystem({ telemetryRef, reducedMotion }: SaturnSystemProps)
     () => ({
       uSaturnMap: { value: fallbackTex as THREE.Texture },
       uHasMap: { value: 0 },
+      uVisibility: { value: 0 },
       uSunDir: { value: sunDirection },
     }),
     [fallbackTex, sunDirection]
@@ -144,9 +145,10 @@ export function SaturnSystem({ telemetryRef, reducedMotion }: SaturnSystemProps)
     () => ({
       uRingMap: { value: fallbackTex as THREE.Texture },
       uHasRing: { value: 0 },
+      uVisibility: { value: 0 },
       uSunDir: { value: sunDirection },
       uPlanetCenter: { value: SATURN_CENTER },
-      uPlanetRadius: { value: 1.0 },
+      uPlanetRadius: { value: 0.94 },
     }),
     [fallbackTex, sunDirection]
   );
@@ -161,12 +163,11 @@ export function SaturnSystem({ telemetryRef, reducedMotion }: SaturnSystemProps)
     ringUniforms.uHasRing.value = ringMap ? 1 : 0;
   }, [ringMap, fallbackTex, ringUniforms]);
 
-  // Subtle 4 orbital tracks around Saturn corresponding to Selected Work cards
   const satelliteTrackLine = useMemo(() => {
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 96; i++) {
       const a = (i / 96) * Math.PI * 2;
-      pts.push(new THREE.Vector3(Math.cos(a) * 2.78, 0, Math.sin(a) * 2.78));
+      pts.push(new THREE.Vector3(Math.cos(a) * 2.74, 0, Math.sin(a) * 2.74));
     }
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
     const mat = new THREE.LineBasicMaterial({ color: '#94A3B8', transparent: true, opacity: 0.16 });
@@ -184,8 +185,20 @@ export function SaturnSystem({ telemetryRef, reducedMotion }: SaturnSystemProps)
   const satAngles = useMemo(() => [0.65, 2.25, 3.85, 5.1], []);
 
   useFrame(({ clock }, delta) => {
+    const p = telemetryRef.current.scrollProgress;
+    // Smooth orbital isolation: visible exclusively approaching & within Sector 03 (p ~ 0.30..0.68)
+    const vis = THREE.MathUtils.smoothstep(p, 0.28, 0.4) * (1 - THREE.MathUtils.smoothstep(p, 0.58, 0.7));
+    planetUniforms.uVisibility.value = vis;
+    ringUniforms.uVisibility.value = vis;
+    (satelliteTrackLine.material as THREE.LineBasicMaterial).opacity = 0.16 * vis;
+
+    if (groupRef.current) {
+      groupRef.current.visible = vis > 0.01;
+    }
+    if (vis <= 0.01) return;
+
     if (bodyRef.current && !reducedMotion) {
-      bodyRef.current.rotation.y += delta * 0.035;
+      bodyRef.current.rotation.y += delta * 0.032;
     }
 
     const hovered = telemetryRef.current.hoveredProjectIndex;
@@ -194,20 +207,22 @@ export function SaturnSystem({ telemetryRef, reducedMotion }: SaturnSystemProps)
     satNodeRefs.current.forEach((mesh, idx) => {
       if (!mesh) return;
       const angle = satAngles[idx] + t * 0.06;
-      mesh.position.set(Math.cos(angle) * 2.78, 0.06 * Math.sin(angle * 2), Math.sin(angle) * 2.78);
+      mesh.position.set(Math.cos(angle) * 2.74, 0.06 * Math.sin(angle * 2), Math.sin(angle) * 2.74);
       const isActive = hovered === idx;
       const targetScale = isActive ? 1.85 : 1.0;
       const nextScale = THREE.MathUtils.damp(mesh.scale.x, targetScale, 8, delta);
       mesh.scale.setScalar(nextScale);
       const mat = mesh.material as THREE.MeshBasicMaterial;
-      mat.opacity = THREE.MathUtils.damp(mat.opacity, isActive ? 0.96 : 0.45, 8, delta);
+      mat.opacity = THREE.MathUtils.damp(mat.opacity, (isActive ? 0.96 : 0.48) * vis, 8, delta);
     });
   });
 
   return (
     <group
+      ref={groupRef}
+      scale={0.94}
       position={[SATURN_CENTER.x, SATURN_CENTER.y, SATURN_CENTER.z]}
-      rotation={[THREE.MathUtils.degToRad(14), 0, THREE.MathUtils.degToRad(26.7)]}
+      rotation={[THREE.MathUtils.degToRad(18), THREE.MathUtils.degToRad(-8), THREE.MathUtils.degToRad(26.7)]}
     >
       <mesh ref={bodyRef}>
         <sphereGeometry args={[1.0, 64, 64]} />
@@ -215,6 +230,7 @@ export function SaturnSystem({ telemetryRef, reducedMotion }: SaturnSystemProps)
           uniforms={planetUniforms}
           vertexShader={SATURN_VERTEX}
           fragmentShader={SATURN_FRAGMENT}
+          transparent
         />
       </mesh>
 
@@ -238,10 +254,10 @@ export function SaturnSystem({ telemetryRef, reducedMotion }: SaturnSystemProps)
           ref={(el) => {
             satNodeRefs.current[idx] = el;
           }}
-          position={[Math.cos(satAngles[idx]) * 2.78, 0, Math.sin(satAngles[idx]) * 2.78]}
+          position={[Math.cos(satAngles[idx]) * 2.74, 0, Math.sin(satAngles[idx]) * 2.74]}
         >
           <octahedronGeometry args={[0.045, 0]} />
-          <meshBasicMaterial color="#F8FAFC" transparent opacity={0.45} />
+          <meshBasicMaterial color="#F8FAFC" transparent opacity={0.48} />
         </mesh>
       ))}
     </group>

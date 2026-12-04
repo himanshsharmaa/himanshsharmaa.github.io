@@ -32,7 +32,7 @@ export function FlightLog({ reducedMotion }: { reducedMotion: boolean }) {
     <section
       id="mars"
       data-sector-index="3"
-      className="relative min-h-[115vh] flex items-center py-28 px-6 sm:px-10 lg:pl-20 xl:pl-28"
+      className="relative min-h-[115vh] flex items-center pt-28 pb-32 px-6 sm:px-10 lg:pl-20 xl:pl-28"
     >
       <div className="max-w-6xl mx-auto w-full">
         {/* Right-weighted column on large viewports so Mars & silver trajectory stay clear on the left */}
@@ -80,10 +80,10 @@ export function FlightLog({ reducedMotion }: { reducedMotion: boolean }) {
             {/* Timeline Log Entries */}
             <div className="spotlight-card rounded-lg divide-y divide-white/[0.08]">
               {entries.map((entry) => (
-                <div key={entry.id} className="p-5 sm:p-6">
+                <div key={entry.id} className="p-4 sm:p-5">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div>
-                      <h3 className="font-display text-lg sm:text-xl font-medium text-[#F8FAFC]">
+                      <h3 className="font-display text-base sm:text-lg font-medium text-[#F8FAFC]">
                         {entry.org}
                         <span className="text-[#94A3B8] font-normal"> — {entry.role}</span>
                       </h3>
@@ -93,10 +93,10 @@ export function FlightLog({ reducedMotion }: { reducedMotion: boolean }) {
                       {entry.mode ? ` · ${entry.mode}` : ''}
                     </div>
                   </div>
-                  <p className="mt-2 text-sm leading-[1.6] text-[#94A3B8]">
+                  <p className="mt-1.5 text-sm leading-[1.5] text-[#94A3B8]">
                     {entry.summary}
                   </p>
-                  <div className="mt-3 flex flex-wrap gap-x-2.5 gap-y-1">
+                  <div className="mt-2.5 flex flex-wrap gap-x-2.5 gap-y-1">
                     {entry.tags.map((t) => (
                       <span key={t} className="tabular-mono text-xs text-[#8595AA]">
                         [ {t} ]
