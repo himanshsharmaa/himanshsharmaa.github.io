@@ -1,8 +1,11 @@
+import { motion } from 'framer-motion';
 import { Command } from 'lucide-react';
 import { PROFILE, SECTORS, type SectorId } from '@/data/portfolio';
 
 interface TopNavbarProps {
   activeSector: number;
+  irisStarted: boolean;
+  reducedMotion: boolean;
   onJumpSector: (id: SectorId) => void;
   onOpenPalette: () => void;
 }
@@ -15,19 +18,32 @@ const NAV_ITEMS: { label: string; id: SectorId; index: number }[] = [
   { label: 'Comms', id: 'comms', index: 4 },
 ];
 
-export function TopNavbar({ activeSector, onJumpSector, onOpenPalette }: TopNavbarProps) {
+export function TopNavbar({
+  activeSector,
+  irisStarted,
+  reducedMotion,
+  onJumpSector,
+  onOpenPalette,
+}: TopNavbarProps) {
+  const revealed = reducedMotion || irisStarted;
+
   return (
-    <header className="fixed top-4 inset-x-0 z-40 px-4 sm:px-6 pointer-events-none">
+    <motion.header
+      initial={reducedMotion ? false : { opacity: 0, y: 24 }}
+      animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+      transition={{ duration: reducedMotion ? 0 : 0.65, delay: reducedMotion ? 0 : 0.05, ease: [0.22, 1, 0.36, 1] }}
+      className="fixed top-4 inset-x-0 z-40 px-2 sm:px-6 pointer-events-none"
+    >
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
         {/* Center-weighted smoked glass floating pill */}
         <nav
           aria-label="Primary sector navigation"
-          className="pointer-events-auto hull-glass rounded-full px-3.5 sm:px-5 py-2 flex items-center gap-3 sm:gap-5 mx-auto"
+          className="pointer-events-auto hull-glass rounded-full px-2.5 sm:px-5 py-2 flex items-center gap-1.5 sm:gap-5 mx-auto max-w-full"
         >
           <button
             type="button"
             onClick={() => onJumpSector(SECTORS[0].anchorId)}
-            className="flex items-center gap-2.5 text-left group"
+            className="flex items-center gap-2 text-left group shrink-0"
             aria-label="Return to Earth orbital sector"
           >
             <svg
@@ -63,7 +79,7 @@ export function TopNavbar({ activeSector, onJumpSector, onOpenPalette }: TopNavb
 
           <span className="hidden md:block h-3.5 w-px bg-white/12" aria-hidden="true" />
 
-          <div className="flex items-center gap-2.5 sm:gap-5 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-0.5 sm:gap-2 overflow-x-auto no-scrollbar">
             {NAV_ITEMS.map((item) => {
               const isActive = activeSector === item.index;
               return (
@@ -71,13 +87,25 @@ export function TopNavbar({ activeSector, onJumpSector, onOpenPalette }: TopNavb
                   key={item.id}
                   type="button"
                   onClick={() => onJumpSector(item.id)}
-                  className={`text-xs font-sans transition-colors whitespace-nowrap py-0.5 border-b ${
-                    isActive
-                      ? 'text-[#F8FAFC] border-[#F8FAFC]/70'
-                      : 'text-[#94A3B8] border-transparent hover:text-[#F8FAFC]'
+                  className={`relative px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-xs font-sans transition-colors duration-300 whitespace-nowrap rounded-full ${
+                    isActive ? 'text-[#F8FAFC]' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
                   }`}
                 >
-                  {item.label}
+                  {isActive &&
+                    (reducedMotion ? (
+                      <span
+                        className="absolute inset-0 rounded-full bg-white/[0.07] border border-white/15 -z-10"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <motion.span
+                        layoutId="nav-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-white/[0.07] border border-white/15 -z-10"
+                        aria-hidden="true"
+                      />
+                    ))}
+                  <span>{item.label}</span>
                 </button>
               );
             })}
@@ -89,7 +117,7 @@ export function TopNavbar({ activeSector, onJumpSector, onOpenPalette }: TopNavb
             type="button"
             onClick={onOpenPalette}
             aria-label="Open quick command palette (Ctrl+K or Cmd+K)"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded border border-white/14 bg-white/[0.03] hover:bg-white/[0.08] px-2.5 py-1 tabular-mono text-xs text-[#F8FAFC] transition-colors shrink-0"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded border border-white/14 bg-white/[0.03] hover:bg-white/[0.08] px-2.5 py-1 tabular-mono text-xs text-[#F8FAFC] interactive-row shrink-0"
           >
             <Command className="w-3 h-3 text-[#94A3B8]" aria-hidden="true" />
             <span>Cmd+K</span>
@@ -102,6 +130,6 @@ export function TopNavbar({ activeSector, onJumpSector, onOpenPalette }: TopNavb
           <span className="text-[#F8FAFC]">{PROFILE.status}</span>
         </div>
       </div>
-    </header>
+    </motion.header>
   );
 }

@@ -1,10 +1,13 @@
 import type { MouseEvent } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
+import { MaskedReveal } from '@/components/hud/MaskedReveal';
 import { PROJECTS, type ProjectItem } from '@/data/portfolio';
 import type { SpaceTelemetryRef } from '@/components/space/spaceState';
 
 interface ProjectsGridProps {
   telemetryRef: SpaceTelemetryRef;
+  reducedMotion: boolean;
 }
 
 function ProjectMicroVisual({ visual }: { visual: ProjectItem['visual'] }) {
@@ -122,7 +125,7 @@ function ProjectMicroVisual({ visual }: { visual: ProjectItem['visual'] }) {
   );
 }
 
-export function ProjectsGrid({ telemetryRef }: ProjectsGridProps) {
+export function ProjectsGrid({ telemetryRef, reducedMotion }: ProjectsGridProps) {
   function handleMouseMove(e: MouseEvent<HTMLDivElement>) {
     const cards = e.currentTarget.querySelectorAll<HTMLElement>('.spotlight-card');
     cards.forEach((card) => {
@@ -132,31 +135,46 @@ export function ProjectsGrid({ telemetryRef }: ProjectsGridProps) {
     });
   }
 
+  const cardReveal = (idx: number) =>
+    reducedMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: 28, scale: 0.97 },
+          whileInView: { opacity: 1, y: 0, scale: 1 },
+          viewport: { once: true, amount: 0.2 as const },
+          transition: {
+            duration: 0.65,
+            delay: idx * 0.075,
+            ease: [0.22, 1, 0.36, 1] as const,
+          },
+        };
+
   return (
     <section
       id="saturn"
       data-sector-index="2"
-      className="relative min-h-[115vh] flex items-center pt-28 pb-32 px-6 sm:px-10 lg:pl-20 xl:pl-28"
+      className="relative min-h-[115vh] flex items-center pt-28 pb-32 px-6 sm:px-10 lg:pl-20 xl:pl-28 scroll-mt-16"
     >
       <div className="max-w-6xl mx-auto w-full">
         {/* Leave right 32% clear on desktop so 26.7deg Saturn stays visible just like sector-03.png */}
         <div className="lg:w-[68%] xl:w-[66%]">
-          <div className="mb-5">
+          <MaskedReveal reducedMotion={reducedMotion} className="mb-5">
             <div className="inline-block border border-white/15 rounded-sm px-2.5 py-0.5 tabular-mono text-xs text-[#94A3B8] mb-2">
               SELECTED WORK (4)
             </div>
             <h2 className="display-title font-semibold text-3xl sm:text-5xl text-[#F8FAFC] tracking-tight">
               PROJECTS
             </h2>
-          </div>
+          </MaskedReveal>
 
           <div
             onMouseMove={handleMouseMove}
             className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
           >
             {PROJECTS.map((project, idx) => (
-              <article
+              <motion.article
                 key={project.id}
+                {...cardReveal(idx)}
                 onMouseEnter={() => {
                   telemetryRef.current.hoveredProjectIndex = idx;
                 }}
@@ -222,7 +240,7 @@ export function ProjectsGrid({ telemetryRef }: ProjectsGridProps) {
                     </span>
                   )}
                 </div>
-              </article>
+              </motion.article>
             ))}
           </div>
         </div>

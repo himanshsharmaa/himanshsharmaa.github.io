@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Check, Copy, FileText, Search, X } from 'lucide-react';
 import { PROFILE, SECTORS, type SectorId } from '@/data/portfolio';
 
 interface CommandPaletteProps {
   open: boolean;
+  reducedMotion?: boolean;
   onClose: () => void;
   onJumpSector: (id: SectorId) => void;
 }
@@ -15,7 +17,12 @@ interface PaletteAction {
   perform: () => void;
 }
 
-export function CommandPalette({ open, onClose, onJumpSector }: CommandPaletteProps) {
+export function CommandPalette({
+  open,
+  reducedMotion = false,
+  onClose,
+  onJumpSector,
+}: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [copiedEmail, setCopiedEmail] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -104,20 +111,28 @@ export function CommandPalette({ open, onClose, onJumpSector }: CommandPalettePr
     );
   }, [actions, query]);
 
-  if (!open) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command palette"
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[16vh] px-4 bg-black/65 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-lg hull-glass-strong rounded-lg overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command palette"
+          initial={reducedMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reducedMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.2 }}
+          className="fixed inset-0 z-50 flex items-start justify-center pt-[16vh] px-4 bg-black/65 backdrop-blur-sm"
+          onClick={onClose}
+        >
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0, y: 8, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reducedMotion ? undefined : { opacity: 0, y: 6, scale: 0.985 }}
+            transition={{ duration: reducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full max-w-lg hull-glass-strong rounded-lg overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
         <div className="flex items-center gap-3 px-4 py-3 border-b border-white/10">
           <Search className="w-4 h-4 text-[#94A3B8] shrink-0" aria-hidden="true" />
           <input
@@ -150,7 +165,7 @@ export function CommandPalette({ open, onClose, onJumpSector }: CommandPalettePr
                 <button
                   type="button"
                   onClick={item.perform}
-                  className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.05] transition-colors"
+                  className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.05] interactive-row"
                 >
                   <span className="text-sm text-[#F8FAFC] flex items-center gap-2">
                     {item.id === 'copy-email' ? (
@@ -174,7 +189,9 @@ export function CommandPalette({ open, onClose, onJumpSector }: CommandPalettePr
             ))
           )}
         </ul>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

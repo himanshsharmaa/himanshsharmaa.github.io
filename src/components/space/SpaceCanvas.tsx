@@ -1,4 +1,12 @@
-import { Component, Suspense, useDeferredValue, useEffect, useState, type ReactNode } from 'react';
+import {
+  Component,
+  Suspense,
+  startTransition,
+  useDeferredValue,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
@@ -14,7 +22,6 @@ interface SpaceCanvasProps {
   telemetryRef: SpaceTelemetryRef;
   reducedMotion: boolean;
   irisStarted: boolean;
-  mountSecondary: boolean;
   onCanvasReady: () => void;
   onWebGLStatus: (supported: boolean) => void;
 }
@@ -52,14 +59,15 @@ export function SpaceCanvas({
   telemetryRef,
   reducedMotion,
   irisStarted,
-  mountSecondary,
   onCanvasReady,
   onWebGLStatus,
 }: SpaceCanvasProps) {
   const [webglReady, setWebglReady] = useState<boolean>(true);
   const [contextLost, setContextLost] = useState<boolean>(false);
   const [enableBloom, setEnableBloom] = useState<boolean>(true);
-  const deferredSecondary = useDeferredValue(mountSecondary);
+  const [canvasCreated, setCanvasCreated] = useState<boolean>(false);
+  const [mountOuterPlanets, setMountOuterPlanets] = useState<boolean>(false);
+  const deferredOuter = useDeferredValue(mountOuterPlanets);
 
   useEffect(() => {
     const supported = detectWebGLSupport();
@@ -73,6 +81,22 @@ export function SpaceCanvas({
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
   }, [onCanvasReady, onWebGLStatus]);
+
+  // Defer outer-sector 2K planet systems & starfield until after opening Earth frame settles cleanly
+  useEffect(() => {
+    if (!canvasCreated) return;
+    let cancelled = false;
+    const rafId = window.requestAnimationFrame(() => {
+      if (cancelled) return;
+      startTransition(() => {
+        setMountOuterPlanets(true);
+      });
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [canvasCreated]);
 
   if (!webglReady || contextLost) {
     return (
@@ -108,7 +132,12 @@ export function SpaceCanvas({
       <Canvas
         dpr={[1, 1.5]}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
-        camera={{ fov: 42, near: 0.1, far: 250, position: [0, 0.25, 7.4] }}
+        camera={{
+          fov: 45,
+          near: 0.1,
+          far: 250,
+          position: [0, 0.25, reducedMotion ? 6.2 : 3.4],
+        }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
           gl.toneMappingExposure = 1.05;
@@ -116,6 +145,7 @@ export function SpaceCanvas({
             e.preventDefault();
             setContextLost(true);
           });
+          setCanvasCreated(true);
           onCanvasReady();
         }}
       >
@@ -130,13 +160,13 @@ export function SpaceCanvas({
           irisStarted={irisStarted}
         />
 
-        {/* Phase 1: Immediate Earth Orbit for Sector 01 opening frame */}
+        {/* Primary immediate Sector 01 Earth orbit */}
         <Suspense fallback={null}>
           <EarthOrbit telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
         </Suspense>
 
-        {/* Phase 2: Deferred distant 2K planetary & starfield textures after opening frame */}
-        {deferredSecondary && (
+        {/* Deferred secondary starfield & outer planetary systems */}
+        {deferredOuter && (
           <Suspense fallback={null}>
             <NebulaBelt telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
             <SaturnSystem telemetryRef={telemetryRef} reducedMotion={reducedMotion} />

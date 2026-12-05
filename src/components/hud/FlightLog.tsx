@@ -1,5 +1,6 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { motion } from 'framer-motion';
+import { MaskedReveal } from '@/components/hud/MaskedReveal';
 import { FLIGHT_LOG, SKILL_GROUPS } from '@/data/portfolio';
 
 type FilterTab = 'all' | 'experience' | 'education' | 'certifications';
@@ -28,24 +29,38 @@ export function FlightLog({ reducedMotion }: { reducedMotion: boolean }) {
     });
   }
 
+  const cardReveal = (idx: number) =>
+    reducedMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: 28, scale: 0.97 },
+          whileInView: { opacity: 1, y: 0, scale: 1 },
+          viewport: { once: true, amount: 0.2 as const },
+          transition: {
+            duration: 0.65,
+            delay: idx * 0.075,
+            ease: [0.22, 1, 0.36, 1] as const,
+          },
+        };
+
   return (
     <section
       id="mars"
       data-sector-index="3"
-      className="relative min-h-[115vh] flex items-center pt-28 pb-32 px-6 sm:px-10 lg:pl-20 xl:pl-28"
+      className="relative min-h-[115vh] flex items-center pt-28 pb-32 px-6 sm:px-10 lg:pl-20 xl:pl-28 scroll-mt-16"
     >
       <div className="max-w-6xl mx-auto w-full">
         {/* Right-weighted column on large viewports so Mars & silver trajectory stay clear on the left */}
         <div className="lg:ml-auto lg:w-[70%]">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
-            <div>
+            <MaskedReveal reducedMotion={reducedMotion}>
               <div className="inline-block border border-white/15 rounded-sm px-2.5 py-1 tabular-mono text-xs text-[#94A3B8] mb-3">
                 SECTOR 04 // MARS TRAJECTORY
               </div>
               <h2 className="display-title font-semibold text-3xl sm:text-5xl text-[#F8FAFC]">
                 FLIGHT LOG &amp; STACK
               </h2>
-            </div>
+            </MaskedReveal>
 
             <div className="flex flex-wrap items-center gap-4 border-b border-white/[0.08] pb-1">
               {TABS.map((item) => {
@@ -55,7 +70,7 @@ export function FlightLog({ reducedMotion }: { reducedMotion: boolean }) {
                     key={item.id}
                     type="button"
                     onClick={() => setTab(item.id)}
-                    className={`relative pb-2 tabular-mono text-xs transition-colors ${
+                    className={`interactive-row scroll-mt-24 relative pb-2 tabular-mono text-xs ${
                       active ? 'text-[#F8FAFC]' : 'text-[#8595AA] hover:text-[#F8FAFC]'
                     }`}
                   >
@@ -78,37 +93,49 @@ export function FlightLog({ reducedMotion }: { reducedMotion: boolean }) {
 
           <div onMouseMove={handleMouseMove} className="space-y-4">
             {/* Timeline Log Entries */}
-            <div className="spotlight-card rounded-lg divide-y divide-white/[0.08]">
-              {entries.map((entry) => (
-                <div key={entry.id} className="p-4 sm:p-5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div>
-                      <h3 className="font-display text-base sm:text-lg font-medium text-[#F8FAFC]">
-                        {entry.org}
-                        <span className="text-[#94A3B8] font-normal"> — {entry.role}</span>
-                      </h3>
+            <motion.div {...cardReveal(0)} className="spotlight-card rounded-lg overflow-hidden">
+              <div key={tab} className="divide-y divide-white/[0.08]">
+                {entries.map((entry, idx) => (
+                  <motion.div
+                    key={entry.id}
+                    initial={reducedMotion ? false : { opacity: 0, y: 18, scale: 0.985 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{
+                      duration: reducedMotion ? 0 : 0.42,
+                      delay: reducedMotion ? 0 : idx * 0.06,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="interactive-row p-4 sm:p-5 hover:bg-white/[0.02]"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <div>
+                        <h3 className="font-display text-base sm:text-lg font-medium text-[#F8FAFC]">
+                          {entry.org}
+                          <span className="text-[#94A3B8] font-normal"> — {entry.role}</span>
+                        </h3>
+                      </div>
+                      <div className="tabular-mono text-xs text-[#94A3B8]">
+                        {entry.period}
+                        {entry.mode ? ` · ${entry.mode}` : ''}
+                      </div>
                     </div>
-                    <div className="tabular-mono text-xs text-[#94A3B8]">
-                      {entry.period}
-                      {entry.mode ? ` · ${entry.mode}` : ''}
+                    <p className="mt-1.5 text-sm leading-[1.5] text-[#94A3B8]">
+                      {entry.summary}
+                    </p>
+                    <div className="mt-2.5 flex flex-wrap gap-x-2.5 gap-y-1">
+                      {entry.tags.map((t) => (
+                        <span key={t} className="tabular-mono text-xs text-[#8595AA]">
+                          [ {t} ]
+                        </span>
+                      ))}
                     </div>
-                  </div>
-                  <p className="mt-1.5 text-sm leading-[1.5] text-[#94A3B8]">
-                    {entry.summary}
-                  </p>
-                  <div className="mt-2.5 flex flex-wrap gap-x-2.5 gap-y-1">
-                    {entry.tags.map((t) => (
-                      <span key={t} className="tabular-mono text-xs text-[#8595AA]">
-                        [ {t} ]
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
 
             {/* Tech Stack Matrix */}
-            <div className="spotlight-card rounded-lg p-5 sm:p-6">
+            <motion.div {...cardReveal(1)} className="spotlight-card rounded-lg p-5 sm:p-6">
               <div className="tabular-mono text-xs text-[#F8FAFC] mb-4">
                 // TECH STACK MATRIX
               </div>
@@ -124,7 +151,7 @@ export function FlightLog({ reducedMotion }: { reducedMotion: boolean }) {
                   </div>
                 ))}
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </div>

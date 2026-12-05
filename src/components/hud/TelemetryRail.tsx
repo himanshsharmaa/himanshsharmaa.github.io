@@ -4,6 +4,7 @@ import { SECTORS, type SectorId } from '@/data/portfolio';
 interface TelemetryRailProps {
   activeSector: number;
   scrollProgress: number;
+  irisStarted: boolean;
   reducedMotion: boolean;
   onJumpSector: (id: SectorId) => void;
 }
@@ -13,17 +14,26 @@ const RULER_TICKS = Array.from({ length: 29 }, (_, idx) => idx);
 export function TelemetryRail({
   activeSector,
   scrollProgress,
+  irisStarted,
   reducedMotion,
   onJumpSector,
 }: TelemetryRailProps) {
   const current = SECTORS[activeSector] ?? SECTORS[0];
   const formattedPercent = String(Math.round(scrollProgress * 100)).padStart(3, '0');
+  const revealed = reducedMotion || irisStarted;
 
   return (
     <>
       {/* Left vertical millimeter ruler coordinate rail matching Sector 01 reference */}
-      <aside
+      <motion.aside
         aria-hidden="true"
+        initial={reducedMotion ? false : { opacity: 0, y: 24 }}
+        animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+        transition={{
+          duration: reducedMotion ? 0 : 0.72,
+          delay: reducedMotion ? 0 : 0.11,
+          ease: [0.22, 1, 0.36, 1],
+        }}
         className="hidden xl:flex fixed left-5 top-1/2 -translate-y-1/2 z-30 pointer-events-none flex-col items-center gap-4"
       >
         <span className="tabular-mono text-[11px] text-[#8595AA] [writing-mode:vertical-rl] rotate-180">
@@ -53,11 +63,18 @@ export function TelemetryRail({
         <span className="tabular-mono text-[11px] text-[#94A3B8] [writing-mode:vertical-rl] rotate-180">
           {current.telemetry}
         </span>
-      </aside>
+      </motion.aside>
 
       {/* Bottom 5-sector horizontal scrubber matching Sector 03 reference */}
-      <nav
+      <motion.nav
         aria-label="Orbital sector scrubber"
+        initial={reducedMotion ? false : { opacity: 0, y: 24 }}
+        animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+        transition={{
+          duration: reducedMotion ? 0 : 0.72,
+          delay: reducedMotion ? 0 : 0.11,
+          ease: [0.22, 1, 0.36, 1],
+        }}
         className="fixed bottom-4 inset-x-0 z-30 px-2 sm:px-3 flex justify-center pointer-events-none"
       >
         <div className="pointer-events-auto hull-glass rounded-full px-3 sm:px-6 py-2 flex items-center gap-2 sm:gap-4 max-w-full overflow-x-auto no-scrollbar">
@@ -70,7 +87,7 @@ export function TelemetryRail({
                   onClick={() => onJumpSector(sector.anchorId)}
                   aria-label={`${sector.code} ${sector.label}`}
                   aria-current={isActive ? 'step' : undefined}
-                  className={`relative pb-1 tabular-mono text-[10px] sm:text-xs transition-colors whitespace-nowrap ${
+                  className={`relative pb-1 tabular-mono text-[10px] sm:text-xs transition-colors duration-300 whitespace-nowrap ${
                     isActive ? 'text-[#F8FAFC]' : 'text-[#8595AA] hover:text-[#F8FAFC]'
                   }`}
                 >
@@ -82,7 +99,7 @@ export function TelemetryRail({
                       <span className="absolute left-0 right-0 bottom-0 h-px bg-[#F8FAFC]" />
                     ) : (
                       <motion.span
-                        layoutId="sector-scrubber-underline"
+                        layoutId="sector-underline"
                         transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                         className="absolute left-0 right-0 bottom-0 h-px bg-[#F8FAFC]"
                       />
@@ -95,7 +112,7 @@ export function TelemetryRail({
             );
           })}
         </div>
-      </nav>
+      </motion.nav>
     </>
   );
 }

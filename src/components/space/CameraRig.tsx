@@ -11,6 +11,8 @@ interface CameraRigProps {
 }
 
 const SECTOR_ANCHORS = SECTORS.map((s) => s.progress);
+const BASE_FOV = 45;
+const MAX_FOV = 51;
 
 function computeTransitFogDensity(progress: number): number {
   let minDist = 1;
@@ -18,7 +20,6 @@ function computeTransitFogDensity(progress: number): number {
     const d = Math.abs(progress - SECTOR_ANCHORS[i]);
     if (d < minDist) minDist = d;
   }
-  // Smooth bell from 0.012 at sector anchors up to 0.022 mid-flight between sectors
   const normalized = THREE.MathUtils.clamp(minDist / 0.125, 0, 1);
   const breath = Math.sin((normalized * Math.PI) / 2);
   return 0.012 + breath * 0.01;
@@ -27,10 +28,13 @@ function computeTransitFogDensity(progress: number): number {
 export function CameraRig({ telemetryRef, reducedMotion, irisStarted }: CameraRigProps) {
   const { camera, scene } = useThree();
 
-  const introZOffset = useRef(reducedMotion ? 0 : 1.2);
+  // Start +2.8 Z-units closer to Earth (z = 6.2 - 2.8 = 3.4) and glide backward cleanly when iris opens
+  const introZOffset = useRef(reducedMotion ? 0 : -2.8);
   const smoothedParallax = useRef({ x: 0, y: 0 });
-  const smoothedPos = useRef(new THREE.Vector3(0, 0.25, 6.2 + (reducedMotion ? 0 : 1.2)));
+  const smoothedPos = useRef(new THREE.Vector3(0, 0.25, 6.2 + (reducedMotion ? 0 : -2.8)));
   const smoothedLook = useRef(new THREE.Vector3(0.65, -0.08, 0));
+  const prevScrollProgress = useRef(0);
+  const currentFov = useRef(BASE_FOV);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -50,7 +54,7 @@ export function CameraRig({ telemetryRef, reducedMotion, irisStarted }: CameraRi
     const lookPoints = [
       new THREE.Vector3(0.65, -0.08, 0.0),
       new THREE.Vector3(0.35, 0.15, -20.0),
-      new THREE.Vector3(0.35, 0.15, -33.0),
+      new THREE.Vector3(0.55, 0.15, -33.0),
       new THREE.Vector3(-0.9, -0.25, -49.0),
       new THREE.Vector3(0.0, 0.0, -76.0),
     ];
@@ -65,28 +69,31 @@ export function CameraRig({ telemetryRef, reducedMotion, irisStarted }: CameraRi
   const targetLook = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((_, delta) => {
-    const safeDelta = Math.min(delta, 0.1);
+    const safeDelta = Math.min(Math.max(delta, 0.001), 0.1);
     const p = THREE.MathUtils.clamp(telemetryRef.current.scrollProgress, 0, 1);
+    const scrollVelocity = Math.abs(p - prevScrollProgress.current) / safeDelta;
+    prevScrollProgress.current = p;
+
     posCurve.getPointAt(p, targetPos);
     lookCurve.getPointAt(p, targetLook);
 
     if (!reducedMotion) {
-      // Intro Z settle: glide +1.2 units back into Sector 01 framing when iris opens
+      // Camera orbital dive: pull back cleanly from +2.8 units closer into Sector 01 hero framing
       if (irisStarted) {
-        introZOffset.current = THREE.MathUtils.damp(introZOffset.current, 0, 3.0, safeDelta);
+        introZOffset.current = THREE.MathUtils.damp(introZOffset.current, 0, 2.8, safeDelta);
       }
 
-      // Pointer parallax smoothed independently at lambda = 3.0
+      // Pointer parallax (lambda = 2.8)
       smoothedParallax.current.x = THREE.MathUtils.damp(
         smoothedParallax.current.x,
         telemetryRef.current.pointerX * 0.26,
-        3.0,
+        2.8,
         safeDelta
       );
       smoothedParallax.current.y = THREE.MathUtils.damp(
         smoothedParallax.current.y,
         telemetryRef.current.pointerY * 0.16,
-        3.0,
+        2.8,
         safeDelta
       );
 
@@ -94,16 +101,24 @@ export function CameraRig({ telemetryRef, reducedMotion, irisStarted }: CameraRi
       targetPos.y += smoothedParallax.current.y;
       targetPos.z += introZOffset.current;
 
-      // Frame-rate independent damping for spline position (lambda = 4.2) & lookAt (lambda = 5.0)
-      smoothedPos.current.x = THREE.MathUtils.damp(smoothedPos.current.x, targetPos.x, 4.2, safeDelta);
-      smoothedPos.current.y = THREE.MathUtils.damp(smoothedPos.current.y, targetPos.y, 4.2, safeDelta);
-      smoothedPos.current.z = THREE.MathUtils.damp(smoothedPos.current.z, targetPos.z, 4.2, safeDelta);
+      // Weighty camera position (lambda = 3.2) & lookAt target (lambda = 4.0)
+      smoothedPos.current.x = THREE.MathUtils.damp(smoothedPos.current.x, targetPos.x, 3.2, safeDelta);
+      smoothedPos.current.y = THREE.MathUtils.damp(smoothedPos.current.y, targetPos.y, 3.2, safeDelta);
+      smoothedPos.current.z = THREE.MathUtils.damp(smoothedPos.current.z, targetPos.z, 3.2, safeDelta);
 
-      smoothedLook.current.x = THREE.MathUtils.damp(smoothedLook.current.x, targetLook.x, 5.0, safeDelta);
-      smoothedLook.current.y = THREE.MathUtils.damp(smoothedLook.current.y, targetLook.y, 5.0, safeDelta);
-      smoothedLook.current.z = THREE.MathUtils.damp(smoothedLook.current.z, targetLook.z, 5.0, safeDelta);
+      smoothedLook.current.x = THREE.MathUtils.damp(smoothedLook.current.x, targetLook.x, 4.0, safeDelta);
+      smoothedLook.current.y = THREE.MathUtils.damp(smoothedLook.current.y, targetLook.y, 4.0, safeDelta);
+      smoothedLook.current.z = THREE.MathUtils.damp(smoothedLook.current.z, targetLook.z, 4.0, safeDelta);
 
-      // Modulate scene FogExp2 density smoothly during inter-sector transitions (0.012 -> 0.022)
+      // Velocity-linked FOV kick: 45 -> 51 during fast travel/warps, settling cleanly to 45
+      const targetFov = THREE.MathUtils.clamp(BASE_FOV + scrollVelocity * 16, BASE_FOV, MAX_FOV);
+      currentFov.current = THREE.MathUtils.damp(currentFov.current, targetFov, 4.5, safeDelta);
+      if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - currentFov.current) > 0.01) {
+        camera.fov = currentFov.current;
+        camera.updateProjectionMatrix();
+      }
+
+      // Inter-sector fog breathing
       const targetDensity = computeTransitFogDensity(p);
       const nextDensity = THREE.MathUtils.damp(
         telemetryRef.current.fogDensity,
@@ -119,6 +134,10 @@ export function CameraRig({ telemetryRef, reducedMotion, irisStarted }: CameraRi
       introZOffset.current = 0;
       smoothedPos.current.copy(targetPos);
       smoothedLook.current.copy(targetLook);
+      if (camera instanceof THREE.PerspectiveCamera && camera.fov !== BASE_FOV) {
+        camera.fov = BASE_FOV;
+        camera.updateProjectionMatrix();
+      }
       telemetryRef.current.fogDensity = 0.012;
       if (scene.fog instanceof THREE.FogExp2) {
         scene.fog.density = 0.012;

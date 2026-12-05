@@ -9,7 +9,7 @@ interface SaturnSystemProps {
   reducedMotion: boolean;
 }
 
-const SATURN_CENTER = new THREE.Vector3(2.68, 0.1, -33.2);
+const SATURN_CENTER = new THREE.Vector3(3.05, 0.1, -33.2);
 const RING_INNER = 1.38;
 const RING_OUTER = 2.48;
 
@@ -30,6 +30,7 @@ const SATURN_FRAGMENT = /* glsl */ `
   uniform sampler2D uSaturnMap;
   uniform float uHasMap;
   uniform float uVisibility;
+  uniform float uFogDensity;
   uniform vec3 uSunDir;
 
   varying vec2 vUv;
@@ -53,6 +54,9 @@ const SATURN_FRAGMENT = /* glsl */ `
     float ndl = dot(normalize(vWorldNormal), normalize(uSunDir));
     float light = smoothstep(-0.2, 0.65, ndl);
     vec3 finalColor = muted * (0.04 + 0.98 * light);
+
+    float fogBreath = clamp((uFogDensity - 0.012) * 18.0, 0.0, 0.28);
+    finalColor = mix(finalColor, vec3(0.0018, 0.0022, 0.0032), fogBreath);
 
     gl_FragColor = vec4(finalColor, uVisibility);
   }
@@ -136,6 +140,7 @@ export function SaturnSystem({ telemetryRef, reducedMotion }: SaturnSystemProps)
       uSaturnMap: { value: fallbackTex as THREE.Texture },
       uHasMap: { value: 0 },
       uVisibility: { value: 0 },
+      uFogDensity: { value: 0.012 },
       uSunDir: { value: sunDirection },
     }),
     [fallbackTex, sunDirection]
@@ -189,6 +194,7 @@ export function SaturnSystem({ telemetryRef, reducedMotion }: SaturnSystemProps)
     // Smooth orbital isolation: visible exclusively approaching & within Sector 03 (p ~ 0.30..0.68)
     const vis = THREE.MathUtils.smoothstep(p, 0.28, 0.4) * (1 - THREE.MathUtils.smoothstep(p, 0.58, 0.7));
     planetUniforms.uVisibility.value = vis;
+    planetUniforms.uFogDensity.value = telemetryRef.current.fogDensity;
     ringUniforms.uVisibility.value = vis;
     (satelliteTrackLine.material as THREE.LineBasicMaterial).opacity = 0.16 * vis;
 

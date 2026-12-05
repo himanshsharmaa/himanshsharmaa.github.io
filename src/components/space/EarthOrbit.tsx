@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { SHADER_SIMPLEX_NOISE } from './spaceState';
+import { SHADER_SIMPLEX_NOISE, type SpaceTelemetryRef } from './spaceState';
 import { useSafeTexture } from './useSafeTexture';
 
 interface EarthOrbitProps {
+  telemetryRef: SpaceTelemetryRef;
   reducedMotion: boolean;
 }
 
@@ -28,6 +29,7 @@ const EARTH_FRAGMENT = /* glsl */ `
   uniform sampler2D uNightMap;
   uniform float uHasDay;
   uniform float uHasNight;
+  uniform float uFogDensity;
   uniform vec3 uSunDir;
 
   varying vec2 vUv;
@@ -74,6 +76,10 @@ const EARTH_FRAGMENT = /* glsl */ `
     // Crisp atmospheric silver-slate limb glow on sunlit edge
     float rim = pow(1.0 - abs(dot(normalize(vViewNormal), vec3(0.0, 0.0, 1.0))), 3.4);
     color += vec3(0.72, 0.80, 0.92) * rim * (0.04 + 0.44 * sunFactor);
+
+    // Subtle transit depth breathing during inter-sector flight without obscuring planet
+    float fogBreath = clamp((uFogDensity - 0.012) * 18.0, 0.0, 0.28);
+    color = mix(color, vec3(0.0018, 0.0022, 0.0032), fogBreath);
 
     gl_FragColor = vec4(color, 1.0);
   }
@@ -123,7 +129,7 @@ const ATMOSPHERE_FRAGMENT = /* glsl */ `
   }
 `;
 
-export function EarthOrbit({ reducedMotion }: EarthOrbitProps) {
+export function EarthOrbit({ telemetryRef, reducedMotion }: EarthOrbitProps) {
   const planetRef = useRef<THREE.Mesh>(null);
   const cloudsRef = useRef<THREE.Mesh>(null);
 
@@ -147,6 +153,7 @@ export function EarthOrbit({ reducedMotion }: EarthOrbitProps) {
       uNightMap: { value: fallbackTex as THREE.Texture },
       uHasDay: { value: 0 },
       uHasNight: { value: 0 },
+      uFogDensity: { value: 0.012 },
       uSunDir: { value: sunDirection },
     }),
     [fallbackTex, sunDirection]
@@ -204,6 +211,7 @@ export function EarthOrbit({ reducedMotion }: EarthOrbitProps) {
   }, [orbitalLine, fallbackTex]);
 
   useFrame((_, delta) => {
+    earthUniforms.uFogDensity.value = telemetryRef.current.fogDensity;
     if (reducedMotion) return;
     if (planetRef.current) {
       planetRef.current.rotation.y += delta * 0.016;

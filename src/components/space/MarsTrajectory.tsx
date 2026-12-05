@@ -28,6 +28,7 @@ const MARS_FRAGMENT = /* glsl */ `
   uniform sampler2D uMarsMap;
   uniform float uHasMars;
   uniform float uVisibility;
+  uniform float uFogDensity;
   uniform vec3 uSunDir;
 
   varying vec2 vUv;
@@ -57,6 +58,9 @@ const MARS_FRAGMENT = /* glsl */ `
     float rim = pow(1.0 - abs(dot(normalize(vViewNormal), vec3(0.0, 0.0, 1.0))), 3.5);
     color += vec3(0.68, 0.72, 0.78) * rim * 0.22 * light;
 
+    float fogBreath = clamp((uFogDensity - 0.012) * 18.0, 0.0, 0.28);
+    color = mix(color, vec3(0.0018, 0.0022, 0.0032), fogBreath);
+
     gl_FragColor = vec4(color, uVisibility);
   }
 `;
@@ -79,6 +83,7 @@ export function MarsTrajectory({ telemetryRef, reducedMotion }: MarsTrajectoryPr
       uMarsMap: { value: fallbackTex as THREE.Texture },
       uHasMars: { value: 0 },
       uVisibility: { value: 0 },
+      uFogDensity: { value: 0.012 },
       uSunDir: { value: sunDirection },
     }),
     [fallbackTex, sunDirection]
@@ -119,6 +124,7 @@ export function MarsTrajectory({ telemetryRef, reducedMotion }: MarsTrajectoryPr
     // Isolate Mars + Trajectory cleanly to Sector 04 band (p ~ 0.55..0.90)
     const vis = THREE.MathUtils.smoothstep(p, 0.54, 0.66) * (1 - THREE.MathUtils.smoothstep(p, 0.82, 0.92));
     uniforms.uVisibility.value = vis;
+    uniforms.uFogDensity.value = telemetryRef.current.fogDensity;
     (trajectoryLine.material as THREE.LineBasicMaterial).opacity = 0.42 * vis;
 
     if (groupRef.current) {
