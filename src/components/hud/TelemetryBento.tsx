@@ -19,13 +19,13 @@ export function TelemetryBento({ reducedMotion }: { reducedMotion: boolean }) {
     reducedMotion
       ? {}
       : {
-          initial: { opacity: 0, y: 28, scale: 0.97 },
-          whileInView: { opacity: 1, y: 0, scale: 1 },
+          initial: { opacity: 0, y: 16 },
+          whileInView: { opacity: 1, y: 0 },
           viewport: { once: true, amount: 0.2 },
           transition: {
             duration: 0.65,
-            delay: index * 0.075,
-            ease: [0.22, 1, 0.36, 1] as const,
+            delay: index * 0.06,
+            ease: [0.16, 1, 0.3, 1] as const,
           },
         };
 

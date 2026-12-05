@@ -99,8 +99,8 @@ export function TelemetryRail({
                       <span className="absolute left-0 right-0 bottom-0 h-px bg-[#F8FAFC]" />
                     ) : (
                       <motion.span
-                        layoutId="sector-underline"
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        layoutId="active-scrubber-line"
+                        transition={{ type: 'spring', stiffness: 360, damping: 32 }}
                         className="absolute left-0 right-0 bottom-0 h-px bg-[#F8FAFC]"
                       />
                     ))}

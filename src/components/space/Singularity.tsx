@@ -59,8 +59,8 @@ export function Singularity({ telemetryRef, reducedMotion }: SingularityProps) {
 
   useFrame(({ clock }) => {
     const p = telemetryRef.current.scrollProgress;
-    // Fade Singularity halo exclusively inside Sector 05 approach (p >= 0.78)
-    const vis = THREE.MathUtils.smoothstep(p, 0.78, 0.91);
+    // Fade Singularity halo exclusively inside Sector 05 approach (p > 0.84)
+    const vis = p > 0.84 ? THREE.MathUtils.smoothstep(p, 0.84, 0.94) : 0;
     uniforms.uVisibility.value = vis;
     if (groupRef.current) {
       groupRef.current.visible = vis > 0.01;

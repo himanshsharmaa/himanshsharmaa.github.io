@@ -10,8 +10,8 @@ interface BootSequenceProps {
   onComplete: () => void;
 }
 
-const MIN_RAMP_MS = 1600;
-const IRIS_DURATION_MS = 1100;
+const MIN_RAMP_MS = 1000;
+const IRIS_DURATION_MS = 900;
 const SAFETY_ASSET_TIMEOUT_MS = 2800;
 
 const TELEMETRY_STEPS = [
@@ -52,7 +52,7 @@ export function BootSequence({
         (canvasReady && ((hasStartedLoading && !active && loaded >= total) || progress >= 100)) ||
         elapsed >= SAFETY_ASSET_TIMEOUT_MS;
 
-      // Deterministic 1.6s smooth ramp capped strictly by asset readiness until both complete
+      // Deterministic 1.0s smooth ramp capped strictly by asset readiness until both complete
       const easedRamp = 1 - Math.pow(1 - rampRatio, 2.2);
       const assetCap = webglAssetsLoaded ? 100 : Math.min(92, Math.max(progress || 0, easedRamp * 88));
       const targetPct = Math.round(easedRamp * assetCap);

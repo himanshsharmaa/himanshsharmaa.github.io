@@ -80,20 +80,20 @@ export function CameraRig({ telemetryRef, reducedMotion, irisStarted }: CameraRi
     if (!reducedMotion) {
       // Camera orbital dive: pull back cleanly from +2.8 units closer into Sector 01 hero framing
       if (irisStarted) {
-        introZOffset.current = THREE.MathUtils.damp(introZOffset.current, 0, 2.8, safeDelta);
+        introZOffset.current = THREE.MathUtils.damp(introZOffset.current, 0, 3.2, safeDelta);
       }
 
-      // Pointer parallax (lambda = 2.8)
+      // Pointer parallax (lambda = 3.2)
       smoothedParallax.current.x = THREE.MathUtils.damp(
         smoothedParallax.current.x,
         telemetryRef.current.pointerX * 0.26,
-        2.8,
+        3.2,
         safeDelta
       );
       smoothedParallax.current.y = THREE.MathUtils.damp(
         smoothedParallax.current.y,
         telemetryRef.current.pointerY * 0.16,
-        2.8,
+        3.2,
         safeDelta
       );
 
@@ -101,14 +101,14 @@ export function CameraRig({ telemetryRef, reducedMotion, irisStarted }: CameraRi
       targetPos.y += smoothedParallax.current.y;
       targetPos.z += introZOffset.current;
 
-      // Weighty camera position (lambda = 3.2) & lookAt target (lambda = 4.0)
-      smoothedPos.current.x = THREE.MathUtils.damp(smoothedPos.current.x, targetPos.x, 3.2, safeDelta);
-      smoothedPos.current.y = THREE.MathUtils.damp(smoothedPos.current.y, targetPos.y, 3.2, safeDelta);
-      smoothedPos.current.z = THREE.MathUtils.damp(smoothedPos.current.z, targetPos.z, 3.2, safeDelta);
+      // Weighty camera position (lambda = 4.2) & lookAt target (lambda = 5.0)
+      smoothedPos.current.x = THREE.MathUtils.damp(smoothedPos.current.x, targetPos.x, 4.2, safeDelta);
+      smoothedPos.current.y = THREE.MathUtils.damp(smoothedPos.current.y, targetPos.y, 4.2, safeDelta);
+      smoothedPos.current.z = THREE.MathUtils.damp(smoothedPos.current.z, targetPos.z, 4.2, safeDelta);
 
-      smoothedLook.current.x = THREE.MathUtils.damp(smoothedLook.current.x, targetLook.x, 4.0, safeDelta);
-      smoothedLook.current.y = THREE.MathUtils.damp(smoothedLook.current.y, targetLook.y, 4.0, safeDelta);
-      smoothedLook.current.z = THREE.MathUtils.damp(smoothedLook.current.z, targetLook.z, 4.0, safeDelta);
+      smoothedLook.current.x = THREE.MathUtils.damp(smoothedLook.current.x, targetLook.x, 5.0, safeDelta);
+      smoothedLook.current.y = THREE.MathUtils.damp(smoothedLook.current.y, targetLook.y, 5.0, safeDelta);
+      smoothedLook.current.z = THREE.MathUtils.damp(smoothedLook.current.z, targetLook.z, 5.0, safeDelta);
 
       // Velocity-linked FOV kick: 45 -> 51 during fast travel/warps, settling cleanly to 45
       const targetFov = THREE.MathUtils.clamp(BASE_FOV + scrollVelocity * 16, BASE_FOV, MAX_FOV);

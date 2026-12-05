@@ -99,8 +99,8 @@ export function TopNavbar({
                       />
                     ) : (
                       <motion.span
-                        layoutId="nav-pill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        layoutId="active-nav-line"
+                        transition={{ type: 'spring', stiffness: 360, damping: 32 }}
                         className="absolute inset-0 rounded-full bg-white/[0.07] border border-white/15 -z-10"
                         aria-hidden="true"
                       />

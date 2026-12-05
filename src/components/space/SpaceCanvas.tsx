@@ -82,21 +82,41 @@ export function SpaceCanvas({
     return () => window.removeEventListener('resize', onResize);
   }, [onCanvasReady, onWebGLStatus]);
 
-  // Defer outer-sector 2K planet systems & starfield until after opening Earth frame settles cleanly
+  // Defer outer-sector 2K planet systems & starfield until iris reveal begins and main thread is idle
   useEffect(() => {
-    if (!canvasCreated) return;
+    if (!canvasCreated || !irisStarted) return;
     let cancelled = false;
-    const rafId = window.requestAnimationFrame(() => {
+    let idleId: number | null = null;
+    let timeoutId: number | null = null;
+
+    const triggerMount = () => {
       if (cancelled) return;
       startTransition(() => {
         setMountOuterPlanets(true);
       });
-    });
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: IdleRequestCallback, opts?: IdleRequestOptions) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(triggerMount, { timeout: 300 });
+    } else {
+      timeoutId = window.setTimeout(triggerMount, 150);
+    }
+
     return () => {
       cancelled = true;
-      window.cancelAnimationFrame(rafId);
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
     };
-  }, [canvasCreated]);
+  }, [canvasCreated, irisStarted]);
 
   if (!webglReady || contextLost) {
     return (
