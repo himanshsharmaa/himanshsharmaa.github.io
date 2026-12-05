@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SHADER_SIMPLEX_NOISE, type SpaceTelemetryRef } from './spaceState';
 import { useSafeTexture } from './useSafeTexture';
@@ -66,6 +66,7 @@ const MARS_FRAGMENT = /* glsl */ `
 `;
 
 export function MarsTrajectory({ telemetryRef, reducedMotion }: MarsTrajectoryProps) {
+  const { gl } = useThree();
   const groupRef = useRef<THREE.Group>(null);
   const marsRef = useRef<THREE.Mesh>(null);
   const marsMap = useSafeTexture('/textures/mars.jpg', { srgb: true });
@@ -92,7 +93,10 @@ export function MarsTrajectory({ telemetryRef, reducedMotion }: MarsTrajectoryPr
   useEffect(() => {
     uniforms.uMarsMap.value = marsMap ?? fallbackTex;
     uniforms.uHasMars.value = marsMap ? 1 : 0;
-  }, [marsMap, fallbackTex, uniforms]);
+    if (marsMap) {
+      gl.initTexture(marsMap);
+    }
+  }, [marsMap, fallbackTex, uniforms, gl]);
 
   const trajectoryLine = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([

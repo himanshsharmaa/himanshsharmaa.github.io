@@ -7,9 +7,9 @@ interface SafeTextureOptions {
 }
 
 /**
- * Loads a Three.js texture asynchronously without React Suspense traps and verifies
- * decoded image dimensions exceed 16x16px before activating. Returns null when
- * loading fails or is still pending so procedural shader fallbacks stay active.
+ * Loads a Three.js texture asynchronously without React Suspense traps, pre-decodes
+ * the image off the scroll-critical frame when supported, and verifies decoded
+ * dimensions exceed 16x16px before activating.
  */
 export function useSafeTexture(
   url: string,
@@ -26,24 +26,43 @@ export function useSafeTexture(
     loader.load(
       url,
       (loaded) => {
-        const img = loaded.image as { width?: number; height?: number; naturalWidth?: number; naturalHeight?: number } | undefined;
-        const w = img?.naturalWidth ?? img?.width ?? 0;
-        const h = img?.naturalHeight ?? img?.height ?? 0;
+        const img = loaded.image as
+          | {
+              width?: number;
+              height?: number;
+              naturalWidth?: number;
+              naturalHeight?: number;
+              decode?: () => Promise<void>;
+            }
+          | undefined;
 
-        if (cancelled || w <= 16 || h <= 16) {
-          loaded.dispose();
-          if (!cancelled) setTexture(null);
-          return;
+        const activate = () => {
+          const w = img?.naturalWidth ?? img?.width ?? 0;
+          const h = img?.naturalHeight ?? img?.height ?? 0;
+
+          if (cancelled || w <= 16 || h <= 16) {
+            loaded.dispose();
+            if (!cancelled) setTexture(null);
+            return;
+          }
+
+          loaded.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+          loaded.wrapS = wrapClamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+          loaded.wrapT = THREE.ClampToEdgeWrapping;
+          loaded.anisotropy = 4;
+          loaded.generateMipmaps = true;
+          loaded.minFilter = THREE.LinearMipmapLinearFilter;
+          loaded.needsUpdate = true;
+
+          activeTexture = loaded;
+          setTexture(loaded);
+        };
+
+        if (img && typeof img.decode === 'function') {
+          img.decode().then(activate, activate);
+        } else {
+          activate();
         }
-
-        loaded.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-        loaded.wrapS = wrapClamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-        loaded.wrapT = THREE.ClampToEdgeWrapping;
-        loaded.anisotropy = 4;
-        loaded.needsUpdate = true;
-
-        activeTexture = loaded;
-        setTexture(loaded);
       },
       undefined,
       () => {

@@ -9,6 +9,7 @@ import { TopNavbar } from '@/components/hud/TopNavbar';
 import { SpaceCanvas } from '@/components/space/SpaceCanvas';
 import type { SpaceTelemetryState } from '@/components/space/spaceState';
 import { SECTORS, type SectorId } from '@/data/portfolio';
+import { useOrbitalAudio } from '@/hooks/useOrbitalAudio';
 
 import { ProjectsGrid } from '@/components/hud/ProjectsGrid';
 const FlightLog = lazy(() =>
@@ -42,7 +43,6 @@ export default function App() {
   const [bootComplete, setBootComplete] = useState(reducedMotion);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activeSector, setActiveSector] = useState(0);
-  const [uiProgress, setUiProgress] = useState(0);
 
   // Sync OS reduced-motion preference dynamically
   useEffect(() => {
@@ -59,9 +59,9 @@ export default function App() {
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  // Weighty Lenis smooth scroll + native scroll fallback telemetry
+  // Weighty Lenis smooth scroll + native scroll fallback telemetry (zero React state churn per frame)
   useEffect(() => {
-    let lastPct = -1;
+    let lastSectorIdx = -1;
     const updateScrollTelemetry = (scrollY: number) => {
       const maxScroll = Math.max(
         1,
@@ -69,11 +69,6 @@ export default function App() {
       );
       const p = Math.min(1, Math.max(0, scrollY / maxScroll));
       telemetryRef.current.scrollProgress = p;
-      const pct = Math.round(p * 100);
-      if (pct !== lastPct) {
-        lastPct = pct;
-        setUiProgress(p);
-      }
 
       let bestIdx = 0;
       const midpoint = window.innerHeight * 0.45;
@@ -85,7 +80,10 @@ export default function App() {
           bestIdx = i;
         }
       }
-      setActiveSector(bestIdx);
+      if (bestIdx !== lastSectorIdx) {
+        lastSectorIdx = bestIdx;
+        setActiveSector(bestIdx);
+      }
     };
 
     const onNativeScroll = () => updateScrollTelemetry(window.scrollY);
@@ -105,12 +103,12 @@ export default function App() {
       };
     }
 
+    // Pure exponential lerp damping with luxury inertia tail for fluid mouse-wheel & trackpad scrolling
     const lenis = new Lenis({
-      lerp: 0.07,
-      duration: 1.4,
+      lerp: 0.052,
       smoothWheel: true,
-      wheelMultiplier: 0.9,
-      touchMultiplier: 1.4,
+      wheelMultiplier: 1.0,
+      touchMultiplier: 1.35,
     });
     lenisRef.current = lenis;
 
@@ -192,9 +190,18 @@ export default function App() {
     [reducedMotion]
   );
 
+  const handleOpenPalette = useCallback(() => setPaletteOpen(true), []);
+  const handleClosePalette = useCallback(() => setPaletteOpen(false), []);
   const handleCanvasReady = useCallback(() => setCanvasReady(true), []);
   const handleIrisStart = useCallback(() => setIrisStarted(true), []);
   const handleBootComplete = useCallback(() => setBootComplete(true), []);
+
+  const {
+    isPlaying: audioPlaying,
+    isMuted: audioMuted,
+    toggleAudio,
+    unlockAudio,
+  } = useOrbitalAudio(irisStarted);
 
   return (
     <div className="relative min-h-screen bg-[#050608] text-[#F8FAFC]">
@@ -206,22 +213,23 @@ export default function App() {
           irisStarted={irisStarted}
           onIrisStart={handleIrisStart}
           onComplete={handleBootComplete}
+          onUnlockAudio={unlockAudio}
         />
       )}
 
-      {/* GPU-composited 0.9s circular iris opener revealing scene and staggered hero */}
+      {/* GPU-composited 1.15s horizontal cinema gate mask synchronized with shutter opener */}
       <motion.div
-        initial={reducedMotion ? false : { clipPath: 'circle(0% at 50% 50%)' }}
+        initial={reducedMotion ? false : { clipPath: 'inset(50% 0% 50% 0%)' }}
         animate={
           bootComplete
             ? { clipPath: 'none' }
             : irisStarted
-            ? { clipPath: 'circle(150% at 50% 50%)' }
-            : { clipPath: 'circle(0% at 50% 50%)' }
+            ? { clipPath: 'inset(0% 0% 0% 0%)' }
+            : { clipPath: 'inset(50% 0% 50% 0%)' }
         }
         transition={{
-          duration: reducedMotion || bootComplete ? 0 : 0.9,
-          ease: [0.16, 1, 0.3, 1],
+          duration: reducedMotion || bootComplete ? 0 : 1.15,
+          ease: [0.77, 0, 0.175, 1],
         }}
         className="relative z-20 min-h-screen"
       >
@@ -237,13 +245,16 @@ export default function App() {
           activeSector={activeSector}
           irisStarted={irisStarted}
           reducedMotion={reducedMotion}
+          audioPlaying={audioPlaying}
+          audioMuted={audioMuted}
+          onToggleAudio={toggleAudio}
           onJumpSector={jumpToSector}
-          onOpenPalette={() => setPaletteOpen(true)}
+          onOpenPalette={handleOpenPalette}
         />
 
         <TelemetryRail
           activeSector={activeSector}
-          scrollProgress={uiProgress}
+          telemetryRef={telemetryRef}
           irisStarted={irisStarted}
           reducedMotion={reducedMotion}
           onJumpSector={jumpToSector}
@@ -253,7 +264,7 @@ export default function App() {
           <CommandPalette
             open={paletteOpen}
             reducedMotion={reducedMotion}
-            onClose={() => setPaletteOpen(false)}
+            onClose={handleClosePalette}
             onJumpSector={jumpToSector}
           />
         </Suspense>

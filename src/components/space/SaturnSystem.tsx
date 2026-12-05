@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SHADER_SIMPLEX_NOISE, type SpaceTelemetryRef } from './spaceState';
 import { useSafeTexture } from './useSafeTexture';
@@ -120,6 +120,7 @@ const RING_FRAGMENT = /* glsl */ `
 `;
 
 export function SaturnSystem({ telemetryRef, reducedMotion }: SaturnSystemProps) {
+  const { gl } = useThree();
   const groupRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Mesh>(null);
   const saturnMap = useSafeTexture('/textures/saturn.jpg', { srgb: true });
@@ -161,12 +162,18 @@ export function SaturnSystem({ telemetryRef, reducedMotion }: SaturnSystemProps)
   useEffect(() => {
     planetUniforms.uSaturnMap.value = saturnMap ?? fallbackTex;
     planetUniforms.uHasMap.value = saturnMap ? 1 : 0;
-  }, [saturnMap, fallbackTex, planetUniforms]);
+    if (saturnMap) {
+      gl.initTexture(saturnMap);
+    }
+  }, [saturnMap, fallbackTex, planetUniforms, gl]);
 
   useEffect(() => {
     ringUniforms.uRingMap.value = ringMap ?? fallbackTex;
     ringUniforms.uHasRing.value = ringMap ? 1 : 0;
-  }, [ringMap, fallbackTex, ringUniforms]);
+    if (ringMap) {
+      gl.initTexture(ringMap);
+    }
+  }, [ringMap, fallbackTex, ringUniforms, gl]);
 
   const satelliteTrackLine = useMemo(() => {
     const pts: THREE.Vector3[] = [];

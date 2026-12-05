@@ -1,11 +1,14 @@
 import { motion } from 'framer-motion';
-import { Command } from 'lucide-react';
+import { Command, Volume2, VolumeX } from 'lucide-react';
 import { PROFILE, SECTORS, type SectorId } from '@/data/portfolio';
 
 interface TopNavbarProps {
   activeSector: number;
   irisStarted: boolean;
   reducedMotion: boolean;
+  audioPlaying: boolean;
+  audioMuted: boolean;
+  onToggleAudio: () => void;
   onJumpSector: (id: SectorId) => void;
   onOpenPalette: () => void;
 }
@@ -22,6 +25,9 @@ export function TopNavbar({
   activeSector,
   irisStarted,
   reducedMotion,
+  audioPlaying,
+  audioMuted,
+  onToggleAudio,
   onJumpSector,
   onOpenPalette,
 }: TopNavbarProps) {
@@ -29,16 +35,20 @@ export function TopNavbar({
 
   return (
     <motion.header
-      initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-      animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
-      transition={{ duration: reducedMotion ? 0 : 0.65, delay: reducedMotion ? 0 : 0.05, ease: [0.22, 1, 0.36, 1] }}
+      initial={reducedMotion ? false : { opacity: 0, y: 20 }}
+      animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
+      transition={{
+        duration: reducedMotion ? 0 : 0.72,
+        delay: reducedMotion ? 0 : 0.28,
+        ease: [0.16, 1, 0.3, 1],
+      }}
       className="fixed top-4 inset-x-0 z-40 px-2 sm:px-6 pointer-events-none"
     >
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
         {/* Center-weighted smoked glass floating pill */}
         <nav
           aria-label="Primary sector navigation"
-          className="pointer-events-auto hull-glass rounded-full px-2.5 sm:px-5 py-2 flex items-center gap-1.5 sm:gap-5 mx-auto max-w-full"
+          className="pointer-events-auto hull-glass rounded-full px-2.5 sm:px-5 py-2 flex items-center gap-1.5 sm:gap-4 mx-auto max-w-full"
         >
           <button
             type="button"
@@ -112,6 +122,24 @@ export function TopNavbar({
           </div>
 
           <span className="hidden sm:block h-3.5 w-px bg-white/12" aria-hidden="true" />
+
+          {/* Monochrome Interstellar BGM Toggle */}
+          <button
+            type="button"
+            onClick={onToggleAudio}
+            aria-label={audioPlaying ? 'Mute Interstellar BGM' : 'Play Interstellar BGM'}
+            aria-pressed={audioPlaying}
+            className={`inline-flex items-center gap-1.5 rounded border border-white/14 bg-white/[0.03] hover:bg-white/[0.08] px-2 py-1 tabular-mono text-[11px] sm:text-xs transition-colors shrink-0 ${
+              audioPlaying ? 'text-[#F8FAFC]' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+            }`}
+          >
+            {audioMuted || !audioPlaying ? (
+              <VolumeX className="w-3 h-3 shrink-0" aria-hidden="true" />
+            ) : (
+              <Volume2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+            )}
+            <span className="hidden md:inline">{audioPlaying ? 'BGM' : 'MUTE'}</span>
+          </button>
 
           <button
             type="button"

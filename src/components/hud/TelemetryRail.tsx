@@ -1,26 +1,58 @@
+import { memo, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
+import type { SpaceTelemetryRef } from '@/components/space/spaceState';
 import { SECTORS, type SectorId } from '@/data/portfolio';
 
 interface TelemetryRailProps {
   activeSector: number;
-  scrollProgress: number;
+  telemetryRef: SpaceTelemetryRef;
   irisStarted: boolean;
   reducedMotion: boolean;
   onJumpSector: (id: SectorId) => void;
 }
 
 const RULER_TICKS = Array.from({ length: 29 }, (_, idx) => idx);
+// Tick height (1px) + vertical gap-1.5 (6px) = 7px pitch across 28 intervals (196px total travel)
+const RULER_TRAVEL_PX = (RULER_TICKS.length - 1) * 7;
 
-export function TelemetryRail({
+export const TelemetryRail = memo(function TelemetryRail({
   activeSector,
-  scrollProgress,
+  telemetryRef,
   irisStarted,
   reducedMotion,
   onJumpSector,
 }: TelemetryRailProps) {
   const current = SECTORS[activeSector] ?? SECTORS[0];
-  const formattedPercent = String(Math.round(scrollProgress * 100)).padStart(3, '0');
   const revealed = reducedMotion || irisStarted;
+
+  const percentTextRef = useRef<HTMLSpanElement>(null);
+  const needleRef = useRef<HTMLSpanElement>(null);
+
+  // Drive millimeter depth indicator and percentage via DOM refs at native rAF rate (zero React re-renders)
+  useEffect(() => {
+    let rafId = 0;
+    let lastRenderedProgress = -1;
+    let lastRenderedPctText = '';
+
+    const syncRail = () => {
+      const p = telemetryRef.current.scrollProgress;
+      if (Math.abs(p - lastRenderedProgress) > 0.0005) {
+        lastRenderedProgress = p;
+        const pctLabel = `${String(Math.round(p * 100)).padStart(3, '0')}% // DEPTH`;
+        if (percentTextRef.current && pctLabel !== lastRenderedPctText) {
+          lastRenderedPctText = pctLabel;
+          percentTextRef.current.textContent = pctLabel;
+        }
+        if (needleRef.current) {
+          needleRef.current.style.transform = `translate3d(0, ${(p * RULER_TRAVEL_PX).toFixed(2)}px, 0)`;
+        }
+      }
+      rafId = window.requestAnimationFrame(syncRail);
+    };
+
+    rafId = window.requestAnimationFrame(syncRail);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [telemetryRef]);
 
   return (
     <>
@@ -31,28 +63,31 @@ export function TelemetryRail({
         animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
         transition={{
           duration: reducedMotion ? 0 : 0.72,
-          delay: reducedMotion ? 0 : 0.11,
-          ease: [0.22, 1, 0.36, 1],
+          delay: reducedMotion ? 0 : 0.28,
+          ease: [0.16, 1, 0.3, 1],
         }}
         className="hidden xl:flex fixed left-5 top-1/2 -translate-y-1/2 z-30 pointer-events-none flex-col items-center gap-4"
       >
-        <span className="tabular-mono text-[11px] text-[#8595AA] [writing-mode:vertical-rl] rotate-180">
-          {formattedPercent}% // DEPTH
+        <span
+          ref={percentTextRef}
+          className="tabular-mono text-[11px] text-[#8595AA] [writing-mode:vertical-rl] rotate-180"
+        >
+          000% // DEPTH
         </span>
 
-        <div className="flex flex-col items-start gap-1.5 py-2 border-l border-white/10 pl-1.5">
+        <div className="relative flex flex-col items-start gap-1.5 py-2 border-l border-white/10 pl-1.5">
+          {/* GPU-composited sliding active millimeter indicator */}
+          <span
+            ref={needleRef}
+            className="absolute left-1.5 top-2 block h-px w-3.5 bg-[#F8FAFC] will-change-transform"
+          />
           {RULER_TICKS.map((tick) => {
             const major = tick % 7 === 0;
-            const dotPos = Math.round(scrollProgress * (RULER_TICKS.length - 1)) === tick;
             return (
               <div key={tick} className="flex items-center gap-1.5">
                 <span
-                  className={`block h-px transition-all ${
-                    dotPos
-                      ? 'w-3.5 bg-[#F8FAFC]'
-                      : major
-                      ? 'w-2.5 bg-white/35'
-                      : 'w-1.5 bg-white/12'
+                  className={`block h-px ${
+                    major ? 'w-2.5 bg-white/35' : 'w-1.5 bg-white/12'
                   }`}
                 />
               </div>
@@ -72,8 +107,8 @@ export function TelemetryRail({
         animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
         transition={{
           duration: reducedMotion ? 0 : 0.72,
-          delay: reducedMotion ? 0 : 0.11,
-          ease: [0.22, 1, 0.36, 1],
+          delay: reducedMotion ? 0 : 0.28,
+          ease: [0.16, 1, 0.3, 1],
         }}
         className="fixed bottom-4 inset-x-0 z-30 px-2 sm:px-3 flex justify-center pointer-events-none"
       >
@@ -106,7 +141,10 @@ export function TelemetryRail({
                     ))}
                 </button>
                 {idx < SECTORS.length - 1 && (
-                  <span className="hidden sm:inline-block w-3 h-px bg-white/15" aria-hidden="true" />
+                  <span
+                    className="hidden sm:inline-block w-4 h-px bg-white/15"
+                    aria-hidden="true"
+                  />
                 )}
               </div>
             );
@@ -115,4 +153,4 @@ export function TelemetryRail({
       </motion.nav>
     </>
   );
-}
+});

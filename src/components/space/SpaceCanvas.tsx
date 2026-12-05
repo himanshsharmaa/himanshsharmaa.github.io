@@ -1,5 +1,6 @@
 import {
   Component,
+  memo,
   Suspense,
   startTransition,
   useDeferredValue,
@@ -7,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { CameraRig } from './CameraRig';
@@ -55,7 +56,75 @@ function detectWebGLSupport(): boolean {
   }
 }
 
-export function SpaceCanvas({
+function ShaderPrewarmer({ active }: { active: boolean }) {
+  const { gl, scene, camera } = useThree();
+
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    let idleId: number | null = null;
+    let timeoutId: number | null = null;
+
+    // Force full WebGL/ANGLE shader pipeline warm-up into a 1x1 offscreen FBO behind idle budget
+    const prewarm = () => {
+      if (cancelled) return;
+      const hidden: THREE.Object3D[] = [];
+      const culled: THREE.Object3D[] = [];
+      scene.traverse((obj) => {
+        if (!obj.visible) {
+          hidden.push(obj);
+          obj.visible = true;
+        }
+        if (obj.frustumCulled) {
+          culled.push(obj);
+          obj.frustumCulled = false;
+        }
+      });
+
+      const rt = new THREE.WebGLRenderTarget(1, 1);
+      const prevTarget = gl.getRenderTarget();
+      try {
+        gl.compile(scene, camera);
+        gl.setRenderTarget(rt);
+        gl.render(scene, camera);
+      } finally {
+        gl.setRenderTarget(prevTarget);
+        rt.dispose();
+        for (let i = 0; i < hidden.length; i++) {
+          hidden[i].visible = false;
+        }
+        for (let i = 0; i < culled.length; i++) {
+          culled[i].frustumCulled = true;
+        }
+      }
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: IdleRequestCallback, opts?: IdleRequestOptions) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(prewarm, { timeout: 350 });
+    } else {
+      timeoutId = window.setTimeout(prewarm, 100);
+    }
+
+    return () => {
+      cancelled = true;
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, [active, gl, scene, camera]);
+
+  return null;
+}
+
+export const SpaceCanvas = memo(function SpaceCanvas({
   telemetryRef,
   reducedMotion,
   irisStarted,
@@ -156,7 +225,7 @@ export function SpaceCanvas({
           fov: 45,
           near: 0.1,
           far: 250,
-          position: [0, 0.25, reducedMotion ? 6.2 : 3.4],
+          position: [0, 0.25, reducedMotion ? 6.2 : 3.0],
         }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
@@ -192,6 +261,7 @@ export function SpaceCanvas({
             <SaturnSystem telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
             <MarsTrajectory telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
             <Singularity telemetryRef={telemetryRef} reducedMotion={reducedMotion} />
+            <ShaderPrewarmer active={deferredOuter} />
           </Suspense>
         )}
 
@@ -205,4 +275,4 @@ export function SpaceCanvas({
       </Canvas>
     </div>
   );
-}
+});

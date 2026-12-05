@@ -28,10 +28,10 @@ function computeTransitFogDensity(progress: number): number {
 export function CameraRig({ telemetryRef, reducedMotion, irisStarted }: CameraRigProps) {
   const { camera, scene } = useThree();
 
-  // Start +2.8 Z-units closer to Earth (z = 6.2 - 2.8 = 3.4) and glide backward cleanly when iris opens
-  const introZOffset = useRef(reducedMotion ? 0 : -2.8);
+  // Start +3.2 Z-units closer to Earth (z = 6.2 - 3.2 = 3.0) and glide backward cleanly when scene mask opens
+  const introZOffset = useRef(reducedMotion ? 0 : -3.2);
   const smoothedParallax = useRef({ x: 0, y: 0 });
-  const smoothedPos = useRef(new THREE.Vector3(0, 0.25, 6.2 + (reducedMotion ? 0 : -2.8)));
+  const smoothedPos = useRef(new THREE.Vector3(0, 0.25, 6.2 + (reducedMotion ? 0 : -3.2)));
   const smoothedLook = useRef(new THREE.Vector3(0.65, -0.08, 0));
   const prevScrollProgress = useRef(0);
   const currentFov = useRef(BASE_FOV);
@@ -78,22 +78,22 @@ export function CameraRig({ telemetryRef, reducedMotion, irisStarted }: CameraRi
     lookCurve.getPointAt(p, targetLook);
 
     if (!reducedMotion) {
-      // Camera orbital dive: pull back cleanly from +2.8 units closer into Sector 01 hero framing
+      // Camera orbital dive: pull back cleanly from +3.2 units closer into Sector 01 hero framing
       if (irisStarted) {
-        introZOffset.current = THREE.MathUtils.damp(introZOffset.current, 0, 3.2, safeDelta);
+        introZOffset.current = THREE.MathUtils.damp(introZOffset.current, 0, 2.5, safeDelta);
       }
 
-      // Pointer parallax (lambda = 3.2)
+      // Pointer parallax (lambda = 3.0)
       smoothedParallax.current.x = THREE.MathUtils.damp(
         smoothedParallax.current.x,
         telemetryRef.current.pointerX * 0.26,
-        3.2,
+        3.0,
         safeDelta
       );
       smoothedParallax.current.y = THREE.MathUtils.damp(
         smoothedParallax.current.y,
         telemetryRef.current.pointerY * 0.16,
-        3.2,
+        3.0,
         safeDelta
       );
 
@@ -101,14 +101,14 @@ export function CameraRig({ telemetryRef, reducedMotion, irisStarted }: CameraRi
       targetPos.y += smoothedParallax.current.y;
       targetPos.z += introZOffset.current;
 
-      // Weighty camera position (lambda = 4.2) & lookAt target (lambda = 5.0)
-      smoothedPos.current.x = THREE.MathUtils.damp(smoothedPos.current.x, targetPos.x, 4.2, safeDelta);
-      smoothedPos.current.y = THREE.MathUtils.damp(smoothedPos.current.y, targetPos.y, 4.2, safeDelta);
-      smoothedPos.current.z = THREE.MathUtils.damp(smoothedPos.current.z, targetPos.z, 4.2, safeDelta);
+      // Weighty camera position (lambda = 3.6) & lookAt target (lambda = 4.4)
+      smoothedPos.current.x = THREE.MathUtils.damp(smoothedPos.current.x, targetPos.x, 3.6, safeDelta);
+      smoothedPos.current.y = THREE.MathUtils.damp(smoothedPos.current.y, targetPos.y, 3.6, safeDelta);
+      smoothedPos.current.z = THREE.MathUtils.damp(smoothedPos.current.z, targetPos.z, 3.6, safeDelta);
 
-      smoothedLook.current.x = THREE.MathUtils.damp(smoothedLook.current.x, targetLook.x, 5.0, safeDelta);
-      smoothedLook.current.y = THREE.MathUtils.damp(smoothedLook.current.y, targetLook.y, 5.0, safeDelta);
-      smoothedLook.current.z = THREE.MathUtils.damp(smoothedLook.current.z, targetLook.z, 5.0, safeDelta);
+      smoothedLook.current.x = THREE.MathUtils.damp(smoothedLook.current.x, targetLook.x, 4.4, safeDelta);
+      smoothedLook.current.y = THREE.MathUtils.damp(smoothedLook.current.y, targetLook.y, 4.4, safeDelta);
+      smoothedLook.current.z = THREE.MathUtils.damp(smoothedLook.current.z, targetLook.z, 4.4, safeDelta);
 
       // Velocity-linked FOV kick: 45 -> 51 during fast travel/warps, settling cleanly to 45
       const targetFov = THREE.MathUtils.clamp(BASE_FOV + scrollVelocity * 16, BASE_FOV, MAX_FOV);

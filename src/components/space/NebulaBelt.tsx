@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SHADER_SIMPLEX_NOISE, type SpaceTelemetryRef } from './spaceState';
 import { useSafeTexture } from './useSafeTexture';
@@ -78,6 +78,7 @@ const SKYBOX_FRAGMENT = /* glsl */ `
 `;
 
 export function NebulaBelt({ telemetryRef, reducedMotion }: NebulaBeltProps) {
+  const { gl } = useThree();
   const starsRef = useRef<THREE.Points>(null);
   const silkMeshRef = useRef<THREE.Mesh>(null);
   const skyTexture = useSafeTexture('/textures/stars_milky_way.jpg', { srgb: true });
@@ -134,7 +135,10 @@ export function NebulaBelt({ telemetryRef, reducedMotion }: NebulaBeltProps) {
   useEffect(() => {
     skyUniforms.uSkyMap.value = skyTexture ?? fallbackTex;
     skyUniforms.uHasSky.value = skyTexture ? 1 : 0;
-  }, [skyTexture, fallbackTex, skyUniforms]);
+    if (skyTexture) {
+      gl.initTexture(skyTexture);
+    }
+  }, [skyTexture, fallbackTex, skyUniforms, gl]);
 
   useEffect(() => {
     return () => {
